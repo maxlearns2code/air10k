@@ -1,29 +1,25 @@
-# Welcome to your Lovable project
+# Air10K
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+10,000 sneaker editions across five locked silhouettes, rolled by deterministic rules and rendered with immediate SVG Studio Views.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+git clone https://github.com/maxlearns2code/air10k.git
+cd air10k
+npm install
 npm run dev
 ```
 
-## Built with
+## Scripts
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+- `npm run dev` — start the Vite + TanStack Start dev server
+- `npm run build` — build for production (Vercel Nitro preset)
+- `npm run test` — run Vitest unit and routing tests
+- `npm run lint` — run ESLint
+
+## Stack
+
+- **Framework:** TanStack Start + TanStack Router + TanStack Query
+- **UI:** React 19 + Tailwind CSS v4 + Radix UI
+- **Hosting:** Vercel (Nitro)
