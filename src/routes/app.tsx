@@ -95,9 +95,12 @@ function Drop() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [buyPair, setBuyPair] = useState<PairDTO | null>(null);
+  const [claimPair, setClaimPair] = useState<PairDTO | null>(null);
 
   const inCategory = pairs.filter((p) => p.category === category);
   const selected = pairs.find((p) => p.id === selectedId && p.category === category) ?? inCategory[0] ?? null;
+  const unclaimedPairs = pairs.filter((p) => p.status === "bought" && !p.claimed);
 
   const rollMutation = useMutation({
     mutationFn: async () => {
@@ -134,6 +137,8 @@ function Drop() {
     onSuccess: (result) => {
       if (result.ok && result.pair.editionNumber !== null) {
         toast(`Purchased ${formatEditionNumber(result.pair.editionNumber)} / 10,000 — ready to claim.`);
+        setBuyPair(null);
+        setClaimPair(result.pair);
       } else if (!result.ok) {
         toast(BUY_REFUSAL[result.reason] ?? "This edition could not be purchased.");
       }
@@ -150,6 +155,8 @@ function Drop() {
     onSuccess: (result) => {
       if (result.ok && result.pair.editionNumber !== null) {
         rememberOwnerKey(result.pair.editionNumber, result.ownerKey);
+        setClaimPair(null);
+        setSelectedId(result.pair.id);
         toast(`Claimed ${formatEditionNumber(result.pair.editionNumber)} — certificate & owner link unlocked.`);
       } else if (!result.ok) {
         toast(CLAIM_REFUSAL[result.reason] ?? "This edition could not be claimed.");
@@ -241,19 +248,29 @@ function Drop() {
           <ClaimPanel
             key={selected?.id ?? "no-edition"}
             pair={selected}
-            demoUser={demoUser}
+            unclaimedPairs={unclaimedPairs}
             ownerKey={selected?.editionNumber != null ? ownerKeys[String(selected.editionNumber)] : undefined}
             soldOut={soldOut}
-            buying={buyMutation.isPending}
             claiming={claimMutation.isPending}
             highlight={selected !== null && highlightedId === selected.id}
             onHighlightEnd={() => setHighlightedId(null)}
-            onBuy={async (checkout) => {
-              if (!selected) return false;
-              const result = await buyMutation.mutateAsync({ pairId: selected.id, ...checkout });
-              return result.ok;
+            onOpenBuy={() => { if (selected) setBuyPair(selected); }}
+            onOpenClaim={(pairToClaim) => setClaimPair(pairToClaim)}
+            onClaimAll={() => {
+              if (!sessionId) return;
+              let claimedCount = 0;
+              for (const p of unclaimedPairs) {
+                const res = claimPaidEdition(sessionId, p.id);
+                if (res.ok && res.pair.editionNumber !== null) {
+                  rememberOwnerKey(res.pair.editionNumber, res.ownerKey);
+                  claimedCount += 1;
+                }
+              }
+              if (claimedCount > 0) {
+                toast(`Claimed ${claimedCount} editions — certificates & owner links unlocked.`);
+                void queryClient.invalidateQueries({ queryKey: ["air10k"] });
+              }
             }}
-            onClaim={() => { if (selected) claimMutation.mutate(selected.id); }}
           />
           <section className="border border-foreground p-4" aria-label="Generate">
             <div className="flex flex-wrap items-center gap-3">
@@ -328,16 +345,23 @@ function Drop() {
                   <p className="label mt-2 text-muted-foreground">{getCategory(pair.category).name}</p>
                   <p className="display truncate text-xl">{pair.name}</p>
                 </Link>
-                <div className="flex items-center justify-between gap-2 border-t border-hairline px-3 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline px-3 py-2">
                   <StatusTag status={pair.status} />
-                  <Button
-                    size="xs"
-                    variant={compareIds.includes(pair.id) ? "default" : "outline"}
-                    onClick={() => toggleCompare(pair.id)}
-                    aria-pressed={compareIds.includes(pair.id)}
-                  >
-                    {compareIds.includes(pair.id) && <Check />} Compare
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    {pair.status === "bought" && !pair.claimed && (
+                      <Button size="xs" variant="varsity" onClick={() => setClaimPair(pair)}>
+                        Claim
+                      </Button>
+                    )}
+                    <Button
+                      size="xs"
+                      variant={compareIds.includes(pair.id) ? "default" : "outline"}
+                      onClick={() => toggleCompare(pair.id)}
+                      aria-pressed={compareIds.includes(pair.id)}
+                    >
+                      {compareIds.includes(pair.id) && <Check />} Compare
+                    </Button>
+                  </div>
                 </div>
               </li>
             ))}
@@ -355,38 +379,240 @@ function Drop() {
           <CompareView a={compared[0]} b={compared[1]} />
         </div>
       )}
+
+      <BuyDialog
+        pair={buyPair}
+        demoUser={demoUser}
+        buying={buyMutation.isPending}
+        onClose={() => setBuyPair(null)}
+        onBuy={(checkout) => {
+          if (!buyPair) return;
+          buyMutation.mutate({ pairId: buyPair.id, ...checkout });
+        }}
+      />
+
+      <ClaimDialog
+        pair={claimPair}
+        claiming={claimMutation.isPending}
+        onClose={() => setClaimPair(null)}
+        onClaim={() => {
+          if (claimPair) claimMutation.mutate(claimPair.id);
+        }}
+      />
     </main>
+  );
+}
+
+function BuyDialog({
+  pair,
+  demoUser,
+  buying,
+  onClose,
+  onBuy,
+}: {
+  pair: PairDTO | null;
+  demoUser: DemoUser;
+  buying: boolean;
+  onClose: () => void;
+  onBuy: (checkout: { buyerName: string; buyerEmail: string; size: string }) => void;
+}) {
+  const [buyerName, setBuyerName] = useState(demoUser.name);
+  const [buyerEmail, setBuyerEmail] = useState(demoUser.email);
+  const [size, setSize] = useState("US 10");
+
+  return (
+    <Dialog
+      open={pair !== null}
+      onOpenChange={(open) => {
+        if (open) {
+          setBuyerName(demoUser.name);
+          setBuyerEmail(demoUser.email);
+        } else {
+          onClose();
+        }
+      }}
+    >
+      <DialogContent className="rounded-none border-foreground sm:max-w-md">
+        {pair && (
+          <>
+            <DialogHeader>
+              <DialogTitle className="display text-3xl">Demo Checkout — {pair.name}</DialogTitle>
+              <DialogDescription>
+                SKU {pair.comboId} · Simulated payment only (no real charge). Updates the archive immediately.
+              </DialogDescription>
+            </DialogHeader>
+
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                onBuy({ buyerName, buyerEmail, size });
+              }}
+            >
+              <div className="space-y-1.5">
+                <Label htmlFor="checkout-size" className="label">Size</Label>
+                <select
+                  id="checkout-size"
+                  value={size}
+                  onChange={(e) => setSize(e.target.value)}
+                  className="h-9 w-full border border-input bg-background px-3 text-sm"
+                >
+                  {SIZES.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="checkout-name" className="label">Demo Shopper Name</Label>
+                <Input
+                  id="checkout-name"
+                  required
+                  value={buyerName}
+                  onChange={(e) => setBuyerName(e.target.value)}
+                  className="rounded-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="checkout-email" className="label">Demo Email</Label>
+                <Input
+                  id="checkout-email"
+                  type="email"
+                  required
+                  value={buyerEmail}
+                  onChange={(e) => setBuyerEmail(e.target.value)}
+                  className="rounded-none"
+                />
+              </div>
+
+              <div className="border border-hairline bg-secondary p-3 text-xs">
+                <p className="label">Payment Method (Simulated)</p>
+                <p className="mt-1 text-muted-foreground">Visa Demo •••• 4242 · Exp 12/29 · Total {PRICE_LABEL}</p>
+              </div>
+
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="varsity" disabled={buying}>
+                  {buying && <Loader2 className="animate-spin" />}
+                  {buying ? "Processing payment…" : `Pay ${PRICE_LABEL}`}
+                </Button>
+              </DialogFooter>
+            </form>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ClaimDialog({
+  pair,
+  claiming,
+  onClose,
+  onClaim,
+}: {
+  pair: PairDTO | null;
+  claiming: boolean;
+  onClose: () => void;
+  onClaim: () => void;
+}) {
+  return (
+    <Dialog open={pair !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="rounded-none border-foreground sm:max-w-md">
+        {pair && (
+          <>
+            <DialogHeader>
+              <DialogTitle className="display text-3xl">
+                Payment Confirmed — {formatEditionNumber(pair.editionNumber ?? 0)}
+              </DialogTitle>
+              <DialogDescription>
+                {pair.name} ({pair.comboId}) · Bought by {pair.buyerName ?? "Demo Shopper"}
+                {pair.size ? ` · ${pair.size}` : ""}.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="border border-hairline bg-secondary p-4">
+              <Silhouette category={pair.category} zones={pair.zones} className="w-full" title={pair.name} />
+            </div>
+
+            <p className="text-sm text-muted-foreground">
+              Claim this edition now to unlock your downloadable Edition Certificate (PNG) and private owner link.
+            </p>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                Claim later
+              </Button>
+              <Button type="button" variant="varsity" disabled={claiming} onClick={onClaim}>
+                {claiming && <Loader2 className="animate-spin" />}
+                {claiming ? "Claiming…" : "Claim This Edition"}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function ClaimPanel({
   pair,
-  demoUser,
+  unclaimedPairs,
   ownerKey,
   soldOut,
-  buying,
   claiming,
   highlight,
   onHighlightEnd,
-  onBuy,
-  onClaim,
+  onOpenBuy,
+  onOpenClaim,
+  onClaimAll,
 }: {
   pair: PairDTO | null;
-  demoUser: DemoUser;
+  unclaimedPairs: PairDTO[];
   ownerKey: string | undefined;
   soldOut: boolean;
-  buying: boolean;
   claiming: boolean;
   highlight: boolean;
   onHighlightEnd: () => void;
-  onBuy: (checkout: { buyerName: string; buyerEmail: string; size: string }) => Promise<boolean>;
-  onClaim: () => void;
+  onOpenBuy: () => void;
+  onOpenClaim: (pair: PairDTO) => void;
+  onClaimAll: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [buyerName, setBuyerName] = useState(demoUser.name);
-  const [buyerEmail, setBuyerEmail] = useState(demoUser.email);
-  const [size, setSize] = useState("US 10");
+
+  const UnclaimedQueue = () =>
+    unclaimedPairs.length > 0 ? (
+      <div className="border-t border-hairline pt-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="label">Unclaimed purchases ({unclaimedPairs.length})</h3>
+          {unclaimedPairs.length > 1 && (
+            <Button size="xs" variant="outline" disabled={claiming} onClick={onClaimAll}>
+              Claim All ({unclaimedPairs.length})
+            </Button>
+          )}
+        </div>
+        <ul className="mt-2 space-y-2">
+          {unclaimedPairs.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 border border-hairline px-2.5 py-2 text-xs">
+              <div className="min-w-0">
+                <p className="truncate font-medium">
+                  {formatEditionNumber(p.editionNumber ?? 0)} · {p.name}
+                </p>
+                <p className="text-muted-foreground">
+                  {p.size ?? "US 10"} · {p.buyerName ?? "Demo Shopper"}
+                </p>
+              </div>
+              <Button size="xs" variant="varsity" onClick={() => onOpenClaim(p)}>
+                Claim
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : null;
 
   if (!pair) {
     return (
@@ -398,6 +624,7 @@ function ClaimPanel({
         <Button size="lg" variant="outline" disabled>No edition to buy</Button>
         <Button variant="outline" disabled>Download Edition Card (PNG)</Button>
         <p className="label text-muted-foreground">Unlocks after purchase and claim</p>
+        <UnclaimedQueue />
       </section>
     );
   }
@@ -416,7 +643,7 @@ function ClaimPanel({
       onAnimationEnd={onHighlightEnd}
     >
       <div>
-        <h2 className="label">{claimed ? "Claimed" : paid ? "Purchased — Ready to Claim" : "Purchase"}</h2>
+        <h2 className="label">{claimed ? "Claimed" : paid ? "Purchased" : "Purchase"}</h2>
         {paid ? (
           <>
             <p className="display mt-2 text-4xl" data-testid="claimed-number">
@@ -425,11 +652,12 @@ function ClaimPanel({
             <p className="mt-1 text-xs text-muted-foreground">
               Bought by {pair.buyerName ?? "Demo Shopper"}
               {pair.size ? ` · ${pair.size}` : ""}
+              {!claimed ? " · Ready to claim" : ""}
             </p>
           </>
         ) : pair.status === "approved" ? (
           <p className="mt-2 text-sm">
-            Ready to buy ({PRICE_LABEL}). Complete demo checkout to reserve your edition number and unlock Claim.
+            Ready to buy ({PRICE_LABEL}). Complete demo checkout to reserve your edition number, then claim in the confirmation modal.
           </p>
         ) : (
           <p className="mt-2 text-sm">
@@ -442,106 +670,19 @@ function ClaimPanel({
 
       {!paid &&
         (pair.status === "approved" ? (
-          <>
-            <Button
-              size="lg"
-              disabled={buying || soldOut}
-              onClick={() => {
-                setBuyerName(demoUser.name);
-                setBuyerEmail(demoUser.email);
-                setCheckoutOpen(true);
-              }}
-            >
-              <CreditCard />
-              {soldOut ? "Drop closed — 0 / 10,000" : `Buy This Edition — ${PRICE_LABEL}`}
-            </Button>
-
-            <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
-              <DialogContent className="rounded-none border-foreground sm:max-w-md">
-                <DialogHeader>
-                  <DialogTitle className="display text-3xl">Demo Checkout — {pair.name}</DialogTitle>
-                  <DialogDescription>
-                    SKU {pair.comboId} · Simulated payment only (no real charge). Updates the archive immediately.
-                  </DialogDescription>
-                </DialogHeader>
-
-                <form
-                  className="space-y-4"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const ok = await onBuy({ buyerName, buyerEmail, size });
-                    if (ok) setCheckoutOpen(false);
-                  }}
-                >
-                  <div className="space-y-1.5">
-                    <Label htmlFor="checkout-size" className="label">Size</Label>
-                    <select
-                      id="checkout-size"
-                      value={size}
-                      onChange={(e) => setSize(e.target.value)}
-                      className="h-9 w-full border border-input bg-background px-3 text-sm"
-                    >
-                      {SIZES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="checkout-name" className="label">Demo Shopper Name</Label>
-                    <Input
-                      id="checkout-name"
-                      required
-                      value={buyerName}
-                      onChange={(e) => setBuyerName(e.target.value)}
-                      className="rounded-none"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="checkout-email" className="label">Demo Email</Label>
-                    <Input
-                      id="checkout-email"
-                      type="email"
-                      required
-                      value={buyerEmail}
-                      onChange={(e) => setBuyerEmail(e.target.value)}
-                      className="rounded-none"
-                    />
-                  </div>
-
-                  <div className="border border-hairline bg-secondary p-3 text-xs">
-                    <p className="label">Payment Method (Simulated)</p>
-                    <p className="mt-1 text-muted-foreground">Visa Demo •••• 4242 · Exp 12/29 · Total {PRICE_LABEL}</p>
-                  </div>
-
-                  <DialogFooter>
-                    <Button type="button" variant="outline" onClick={() => setCheckoutOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button type="submit" variant="varsity" disabled={buying}>
-                      {buying && <Loader2 className="animate-spin" />}
-                      {buying ? "Processing payment…" : `Pay ${PRICE_LABEL}`}
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </>
+          <Button size="lg" disabled={soldOut} onClick={onOpenBuy}>
+            <CreditCard />
+            {soldOut ? "Drop closed — 0 / 10,000" : `Buy This Edition — ${PRICE_LABEL}`}
+          </Button>
         ) : (
           <Button size="lg" variant="outline" disabled>
             {pair.status === "flagged" ? "Flagged in archive" : "Awaiting approval"}
           </Button>
         ))}
 
-      {paid && !claimed && (
-        <Button size="lg" variant="varsity" disabled={claiming} onClick={onClaim}>
-          {claiming && <Loader2 className="animate-spin" />}
-          {claiming ? "Claiming…" : `Claim Edition ${formatEditionNumber(pair.editionNumber ?? 0)}`}
-        </Button>
-      )}
-
       <EditionCardButton pair={pair} caption="Edition certificate" />
+
+      <UnclaimedQueue />
 
       {claimed && (
         <div className="border-t border-hairline pt-4">
