@@ -38,4 +38,5 @@ dist-ssr
 
 # Lovable & local portfolio drafts
 .lovable/
+.vercel/
 portfolio-tanstack-2027.md
