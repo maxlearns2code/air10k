@@ -116,7 +116,7 @@ function OwnerPage() {
   const { pair, ownerNumber } = data;
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-12">
-      <SectionLabel index="Private">Owner page</SectionLabel>
+      <SectionLabel index="Simulation">Owner page (local prototype)</SectionLabel>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <h1 className="display text-6xl sm:text-8xl">
           {formatEditionNumber(number)} <span className="text-3xl text-muted-foreground">/ 10,000</span>
@@ -169,10 +169,11 @@ function OwnerPage() {
             </section>
           ) : (
             <section className="border border-foreground p-4" aria-label="Transfer">
-              <h2 className="label">Transfer Ownership</h2>
+              <h2 className="label">Transfer Ownership (Simulated)</h2>
               <p className="mt-2 text-sm">
-                Passing this pair on replaces the key. This link stops working at once and the next owner
-                becomes Owner #{ownerNumber + 1}.
+                This portfolio demo simulates ownership transfer locally in your browser&apos;s{" "}
+                <code>localStorage</code> rather than a server database. Passing this pair on rotates the
+                local key: this link stops working at once and the next holder becomes Owner #{ownerNumber + 1}.
               </p>
               <AlertDialog>
                 <AlertDialogTrigger asChild>

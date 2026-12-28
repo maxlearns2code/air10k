@@ -26,7 +26,8 @@ import {
 import { archiveQuery } from "@/lib/air10k/queries";
 import { COMBOS_PER_SILHOUETTE, COMBOS_TOTAL, TAGGABLE, canTag, formatEditionNumber, readinessNotes } from "@/lib/air10k/rules";
 import type { ArchivePairDTO } from "@/lib/air10k/types";
-import { tagPair } from "@/lib/air10k/local-store";
+import { readExport, tagPair } from "@/lib/air10k/local-store";
+import { resetRollSession } from "@/lib/roll-session";
 import { cn } from "@/lib/utils";
 
 const TITLE = "The Archive — Air10K";
@@ -155,11 +156,34 @@ function Archive() {
           <SectionLabel index="Nike side">Collection &amp; Data</SectionLabel>
           <h1 className="display mt-4 text-6xl sm:text-7xl">The Archive</h1>
         </div>
-        <Button asChild size="lg">
-          <a href="/api/archive-export" download="air10k-approved-bought.json">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="lg"
+            variant="outline"
+            onClick={() => {
+              resetRollSession();
+              void queryClient.invalidateQueries({ queryKey: ["air10k"] });
+              toast("Demo state reset to the seeded archive.");
+            }}
+          >
+            Reset Demo
+          </Button>
+          <Button
+            size="lg"
+            onClick={() => {
+              const rows = readExport();
+              const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = "air10k-approved-bought.json";
+              link.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
             <Download /> Export Approved / Bought (JSON)
-          </a>
-        </Button>
+          </Button>
+        </div>
       </div>
 
       <dl className="mt-8 grid grid-cols-1 border border-foreground sm:grid-cols-3">
