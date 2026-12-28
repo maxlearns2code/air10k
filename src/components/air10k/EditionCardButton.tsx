@@ -9,7 +9,7 @@ import { deliverFile, renderEditionCard } from "@/lib/edition-card";
 
 /** Locked until the pair is Bought / Claimed; then drawn in the browser and downloaded. */
 export function EditionCardButton({ pair, caption }: { pair: PairDTO; caption: string }) {
-  const unlocked = isCardUnlocked(pair.status) && pair.editionNumber !== null;
+  const unlocked = isCardUnlocked(pair.status) && pair.claimed && pair.editionNumber !== null;
   const holder = useRef<HTMLDivElement>(null);
   const [card, setCard] = useState<Blob | null>(null);
   const [failed, setFailed] = useState(false);

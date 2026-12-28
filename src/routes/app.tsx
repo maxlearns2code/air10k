@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Copy, Loader2 } from "lucide-react";
+import { Check, Copy, CreditCard, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -10,16 +10,15 @@ import { Countdown, SectionLabel, StatusTag, ZoneSpecReadout } from "@/component
 import { StudioViews } from "@/components/air10k/StudioViews";
 import { Silhouette } from "@/components/silhouettes";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import {
   CATEGORIES,
@@ -30,8 +29,15 @@ import {
 import { sessionQuery, statsQuery } from "@/lib/air10k/queries";
 import { formatEditionNumber } from "@/lib/air10k/rules";
 import type { PairDTO, SessionState } from "@/lib/air10k/types";
-import { claimForSession, rollForSession } from "@/lib/air10k/local-store";
-import { rememberOwnerKey, useOwnerKeys, useRollSession } from "@/lib/roll-session";
+import { buyForSession, claimPaidEdition, rollForSession } from "@/lib/air10k/local-store";
+import {
+  rememberOwnerKey,
+  saveDemoUser,
+  useDemoUser,
+  useOwnerKeys,
+  useRollSession,
+  type DemoUser,
+} from "@/lib/roll-session";
 import { cn } from "@/lib/utils";
 
 const TITLE = "The Drop — Air10K";
@@ -57,12 +63,20 @@ export const Route = createFileRoute("/app")({
 });
 
 const PAGE = 20;
+const SIZES = ["US 7", "US 8", "US 8.5", "US 9", "US 9.5", "US 10", "US 10.5", "US 11", "US 12", "US 13"];
+const PRICE_LABEL = "$180";
+
+const BUY_REFUSAL: Record<string, string> = {
+  not_yours: "This edition was rolled in another session.",
+  already_claimed: "This edition has already been bought.",
+  not_approved: "This edition is flagged or awaiting approval.",
+  sold_out: "All 10,000 pairs are claimed. The drop is closed.",
+};
 
 const CLAIM_REFUSAL: Record<string, string> = {
   not_yours: "This edition was rolled in another session.",
+  not_paid: "Buy this edition first before claiming.",
   already_claimed: "This edition is already claimed.",
-  not_approved: "This edition is still awaiting approval.",
-  sold_out: "All 10,000 pairs are claimed. The drop is closed.",
 };
 
 function Drop() {
@@ -76,6 +90,7 @@ function Drop() {
   const pairs = session.data?.pairs ?? [];
   const total = session.data?.total ?? 0;
   const ownerKeys = useOwnerKeys();
+  const demoUser = useDemoUser();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -106,21 +121,42 @@ function Drop() {
     onError: () => toast("The roll did not go through. Try again."),
   });
 
+  const buyMutation = useMutation({
+    mutationFn: async (input: { pairId: string; buyerName: string; buyerEmail: string; size: string }) => {
+      if (!sessionId) throw new Error("Session not ready");
+      saveDemoUser({ name: input.buyerName, email: input.buyerEmail });
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      return buyForSession(sessionId, input.pairId, {
+        buyerName: input.buyerName,
+        size: input.size,
+      });
+    },
+    onSuccess: (result) => {
+      if (result.ok && result.pair.editionNumber !== null) {
+        toast(`Purchased ${formatEditionNumber(result.pair.editionNumber)} / 10,000 — ready to claim.`);
+      } else if (!result.ok) {
+        toast(BUY_REFUSAL[result.reason] ?? "This edition could not be purchased.");
+      }
+      void queryClient.invalidateQueries({ queryKey: ["air10k"] });
+    },
+    onError: () => toast("Payment simulation failed. Nothing was charged — try again."),
+  });
+
   const claimMutation = useMutation({
     mutationFn: async (pairId: string) => {
       if (!sessionId) throw new Error("Session not ready");
-      return claimForSession(sessionId, pairId);
+      return claimPaidEdition(sessionId, pairId);
     },
     onSuccess: (result) => {
       if (result.ok && result.pair.editionNumber !== null) {
         rememberOwnerKey(result.pair.editionNumber, result.ownerKey);
-        toast(`Claimed. You hold ${formatEditionNumber(result.pair.editionNumber)} / 10,000.`);
+        toast(`Claimed ${formatEditionNumber(result.pair.editionNumber)} — certificate & owner link unlocked.`);
       } else if (!result.ok) {
         toast(CLAIM_REFUSAL[result.reason] ?? "This edition could not be claimed.");
       }
       void queryClient.invalidateQueries({ queryKey: ["air10k"] });
     },
-    onError: () => toast("The claim did not go through. Nothing was claimed — try again."),
+    onError: () => toast("The claim did not go through. Try again."),
   });
 
   const compared = compareIds.flatMap((id) => pairs.find((p) => p.id === id) ?? []);
@@ -133,8 +169,11 @@ function Drop() {
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <SectionLabel index="Customer side">Drop &amp; Claim</SectionLabel>
+          <SectionLabel index="Customer side">Drop · Buy · Claim</SectionLabel>
           <h1 className="display mt-4 text-6xl sm:text-7xl">The Drop</h1>
+          <p className="label mt-2 text-muted-foreground">
+            Signed in as demo shopper: <span className="text-foreground">{demoUser.name}</span> ({demoUser.email})
+          </p>
         </div>
         <p className="label text-right text-muted-foreground">
           Pairs remaining
@@ -202,11 +241,18 @@ function Drop() {
           <ClaimPanel
             key={selected?.id ?? "no-edition"}
             pair={selected}
+            demoUser={demoUser}
             ownerKey={selected?.editionNumber != null ? ownerKeys[String(selected.editionNumber)] : undefined}
             soldOut={soldOut}
-            pending={claimMutation.isPending}
+            buying={buyMutation.isPending}
+            claiming={claimMutation.isPending}
             highlight={selected !== null && highlightedId === selected.id}
             onHighlightEnd={() => setHighlightedId(null)}
+            onBuy={async (checkout) => {
+              if (!selected) return false;
+              const result = await buyMutation.mutateAsync({ pairId: selected.id, ...checkout });
+              return result.ok;
+            }}
             onClaim={() => { if (selected) claimMutation.mutate(selected.id); }}
           />
           <section className="border border-foreground p-4" aria-label="Generate">
@@ -315,93 +361,185 @@ function Drop() {
 
 function ClaimPanel({
   pair,
+  demoUser,
   ownerKey,
   soldOut,
-  pending,
+  buying,
+  claiming,
   highlight,
   onHighlightEnd,
+  onBuy,
   onClaim,
 }: {
   pair: PairDTO | null;
+  demoUser: DemoUser;
   ownerKey: string | undefined;
   soldOut: boolean;
-  pending: boolean;
+  buying: boolean;
+  claiming: boolean;
   highlight: boolean;
   onHighlightEnd: () => void;
+  onBuy: (checkout: { buyerName: string; buyerEmail: string; size: string }) => Promise<boolean>;
   onClaim: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [buyerName, setBuyerName] = useState(demoUser.name);
+  const [buyerEmail, setBuyerEmail] = useState(demoUser.email);
+  const [size, setSize] = useState("US 10");
+
   if (!pair) {
     return (
-      <section className="flex flex-col gap-4 border border-foreground p-4" aria-label="Claim" data-testid="claim-card">
+      <section className="flex flex-col gap-4 border border-foreground p-4" aria-label="Buy and claim" data-testid="claim-card">
         <div>
-          <h2 className="label">Claim</h2>
-          <p className="mt-2 text-sm">Generate an edition first. Claim one complete, locked pair after Nike approval.</p>
+          <h2 className="label">Buy &amp; Claim</h2>
+          <p className="mt-2 text-sm">Generate editions first. Buy your favourite pair, then claim your edition certificate.</p>
         </div>
-        <Button size="lg" variant="outline" disabled>No edition to claim</Button>
+        <Button size="lg" variant="outline" disabled>No edition to buy</Button>
         <Button variant="outline" disabled>Download Edition Card (PNG)</Button>
-        <p className="label text-muted-foreground">Unlocks when this edition is claimed</p>
+        <p className="label text-muted-foreground">Unlocks after purchase and claim</p>
       </section>
     );
   }
-  const claimed = pair.status === "bought" && pair.editionNumber !== null;
+
+  const paid = pair.status === "bought" && pair.editionNumber !== null;
+  const claimed = paid && pair.claimed;
   const ownerUrl =
     claimed && ownerKey ? `${window.location.origin}/edition/${pair.editionNumber}?key=${ownerKey}` : null;
 
   return (
     <section
       className={cn("flex flex-col gap-4 border border-foreground p-4", highlight && "claim-highlight")}
-      aria-label="Claim"
+      aria-label="Buy and claim"
       data-testid="claim-card"
       data-highlight={highlight}
       onAnimationEnd={onHighlightEnd}
     >
       <div>
-        <h2 className="label">Claim</h2>
-        {claimed ? (
-          <p className="display mt-2 text-4xl" data-testid="claimed-number">
-            {formatEditionNumber(pair.editionNumber ?? 0)} <span className="text-xl text-muted-foreground">/ 10,000</span>
-          </p>
+        <h2 className="label">{claimed ? "Claimed" : paid ? "Purchased — Ready to Claim" : "Purchase"}</h2>
+        {paid ? (
+          <>
+            <p className="display mt-2 text-4xl" data-testid="claimed-number">
+              {formatEditionNumber(pair.editionNumber ?? 0)} <span className="text-xl text-muted-foreground">/ 10,000</span>
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Bought by {pair.buyerName ?? "Demo Shopper"}
+              {pair.size ? ` · ${pair.size}` : ""}
+            </p>
+          </>
         ) : pair.status === "approved" ? (
-          <p className="mt-2 text-sm">Approved. One complete, locked edition — claim it before the cap hits zero.</p>
+          <p className="mt-2 text-sm">
+            Ready to buy ({PRICE_LABEL}). Complete demo checkout to reserve your edition number and unlock Claim.
+          </p>
         ) : (
           <p className="mt-2 text-sm">
             {pair.status === "flagged"
-              ? "Flagged in review. It can be claimed once it is approved."
-              : "In review. It can be claimed once Nike approves it."}
+              ? "Flagged in archive review. Unflag or approve it in /archive before buying."
+              : "In review. Approve it in /archive before buying."}
           </p>
         )}
       </div>
 
-      {!claimed &&
+      {!paid &&
         (pair.status === "approved" ? (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button size="lg" disabled={pending || soldOut}>
-                {pending && <Loader2 className="animate-spin" />}
-                {soldOut ? "Drop closed — 0 / 10,000" : "Claim This Edition"}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-none border-foreground">
-              <AlertDialogHeader>
-                <AlertDialogTitle className="display text-3xl">Claim {pair.name}?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This marks one pair as Bought / Claimed and takes 1 from the 10,000. It cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel className="rounded-none">Not yet</AlertDialogCancel>
-                <AlertDialogAction className="rounded-none" onClick={onClaim}>
-                  Confirm claim
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <>
+            <Button
+              size="lg"
+              disabled={buying || soldOut}
+              onClick={() => {
+                setBuyerName(demoUser.name);
+                setBuyerEmail(demoUser.email);
+                setCheckoutOpen(true);
+              }}
+            >
+              <CreditCard />
+              {soldOut ? "Drop closed — 0 / 10,000" : `Buy This Edition — ${PRICE_LABEL}`}
+            </Button>
+
+            <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
+              <DialogContent className="rounded-none border-foreground sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle className="display text-3xl">Demo Checkout — {pair.name}</DialogTitle>
+                  <DialogDescription>
+                    SKU {pair.comboId} · Simulated payment only (no real charge). Updates the archive immediately.
+                  </DialogDescription>
+                </DialogHeader>
+
+                <form
+                  className="space-y-4"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const ok = await onBuy({ buyerName, buyerEmail, size });
+                    if (ok) setCheckoutOpen(false);
+                  }}
+                >
+                  <div className="space-y-1.5">
+                    <Label htmlFor="checkout-size" className="label">Size</Label>
+                    <select
+                      id="checkout-size"
+                      value={size}
+                      onChange={(e) => setSize(e.target.value)}
+                      className="h-9 w-full border border-input bg-background px-3 text-sm"
+                    >
+                      {SIZES.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="checkout-name" className="label">Demo Shopper Name</Label>
+                    <Input
+                      id="checkout-name"
+                      required
+                      value={buyerName}
+                      onChange={(e) => setBuyerName(e.target.value)}
+                      className="rounded-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="checkout-email" className="label">Demo Email</Label>
+                    <Input
+                      id="checkout-email"
+                      type="email"
+                      required
+                      value={buyerEmail}
+                      onChange={(e) => setBuyerEmail(e.target.value)}
+                      className="rounded-none"
+                    />
+                  </div>
+
+                  <div className="border border-hairline bg-secondary p-3 text-xs">
+                    <p className="label">Payment Method (Simulated)</p>
+                    <p className="mt-1 text-muted-foreground">Visa Demo •••• 4242 · Exp 12/29 · Total {PRICE_LABEL}</p>
+                  </div>
+
+                  <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => setCheckoutOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" variant="varsity" disabled={buying}>
+                      {buying && <Loader2 className="animate-spin" />}
+                      {buying ? "Processing payment…" : `Pay ${PRICE_LABEL}`}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </>
         ) : (
           <Button size="lg" variant="outline" disabled>
-            Awaiting approval
+            {pair.status === "flagged" ? "Flagged in archive" : "Awaiting approval"}
           </Button>
         ))}
+
+      {paid && !claimed && (
+        <Button size="lg" variant="varsity" disabled={claiming} onClick={onClaim}>
+          {claiming && <Loader2 className="animate-spin" />}
+          {claiming ? "Claiming…" : `Claim Edition ${formatEditionNumber(pair.editionNumber ?? 0)}`}
+        </Button>
+      )}
 
       <EditionCardButton pair={pair} caption="Edition certificate" />
 
