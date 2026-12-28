@@ -43,8 +43,8 @@ function Landing() {
   return (
     <main>
       {/* Hero */}
-      <section className="border-b border-foreground">
-        <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:py-10">
+      <section className="flex min-h-[calc(100svh-3.5rem)] flex-col justify-center border-b border-foreground">
+        <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:py-12">
           <div className="flex min-w-0 flex-col justify-end lg:self-stretch">
             <SectionLabel index="00">Edition engine — V1</SectionLabel>
             <h1 className="display mt-4 text-[clamp(2rem,5.2vw,4.5rem)]">
