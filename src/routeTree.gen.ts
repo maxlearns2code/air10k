@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as ArchiveRouteImport } from './routes/archive'
-import { Route as ApiArchiveExportRouteImport } from './routes/api/archive-export'
 import { Route as EditionNumberRouteImport } from './routes/edition.$number'
 
 const IndexRoute = IndexRouteImport.update({
@@ -30,11 +29,6 @@ const ArchiveRoute = ArchiveRouteImport.update({
   path: '/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiArchiveExportRoute = ApiArchiveExportRouteImport.update({
-  id: '/api/archive-export',
-  path: '/api/archive-export',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const EditionNumberRoute = EditionNumberRouteImport.update({
   id: '/edition/$number',
   path: '/edition/$number',
@@ -45,14 +39,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/archive': typeof ArchiveRoute
-  '/api/archive-export': typeof ApiArchiveExportRoute
   '/edition/$number': typeof EditionNumberRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/archive': typeof ArchiveRoute
-  '/api/archive-export': typeof ApiArchiveExportRoute
   '/edition/$number': typeof EditionNumberRoute
 }
 export interface FileRoutesById {
@@ -60,29 +52,20 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/archive': typeof ArchiveRoute
-  '/api/archive-export': typeof ApiArchiveExportRoute
   '/edition/$number': typeof EditionNumberRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    '/' | '/app' | '/archive' | '/api/archive-export' | '/edition/$number'
+  fullPaths: '/' | '/app' | '/archive' | '/edition/$number'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/app' | '/archive' | '/api/archive-export' | '/edition/$number'
-  id:
-    | '__root__'
-    | '/'
-    | '/app'
-    | '/archive'
-    | '/api/archive-export'
-    | '/edition/$number'
+  to: '/' | '/app' | '/archive' | '/edition/$number'
+  id: '__root__' | '/' | '/app' | '/archive' | '/edition/$number'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRoute
   ArchiveRoute: typeof ArchiveRoute
-  ApiArchiveExportRoute: typeof ApiArchiveExportRoute
   EditionNumberRoute: typeof EditionNumberRoute
 }
 
@@ -109,13 +92,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/archive-export': {
-      id: '/api/archive-export'
-      path: '/api/archive-export'
-      fullPath: '/api/archive-export'
-      preLoaderRoute: typeof ApiArchiveExportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/edition/$number': {
       id: '/edition/$number'
       path: '/edition/$number'
@@ -130,7 +106,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRoute,
   ArchiveRoute: ArchiveRoute,
-  ApiArchiveExportRoute: ApiArchiveExportRoute,
   EditionNumberRoute: EditionNumberRoute,
 }
 export const routeTree = rootRouteImport

@@ -107,7 +107,7 @@ const SEED_PAIRS: StoredPair[] = [
     id: "10000000-0000-4000-8000-000000000002",
     category: "af1",
     zones: [1, 8, 6, 1, 6, 8],
-    finish: "smooth-leather",
+    finish: "patent",
     status: "bought",
     createdAt: "2026-12-21T10:15:00.000Z",
     editionNumber: 2,
@@ -135,7 +135,7 @@ const SEED_PAIRS: StoredPair[] = [
     id: "10000000-0000-4000-8000-000000000005",
     category: "tn",
     zones: [0, 4, 9, 6, 0, 4],
-    finish: "smooth-leather",
+    finish: "patent",
     status: "draft",
     createdAt: "2026-12-21T11:00:00.000Z",
   }),
@@ -341,7 +341,7 @@ export function tagPair(
   const store = loadStore();
   const pair = store.pairs.find((p) => p.id === pairId);
   if (!pair) return { ok: false, reason: "not_found" };
-  if (!canTag(pair.status)) return { ok: false, reason: "already_bought" };
+  if (!canTag(pair.status, status)) return { ok: false, reason: "already_bought" };
 
   pair.status = status;
   saveStore(store);
@@ -365,7 +365,7 @@ export function readExport(): ExportRow[] {
         zones: pair.zones.map((colourIndex, idx) => {
           const colour = colourAt(colourIndex);
           return {
-            zone: category.zones[idx] ?? `Zone ${idx + 1}`,
+            zone: category.zoneLabels[idx] ?? `Zone ${idx + 1}`,
             colour: colour.name,
             hex: colour.hex,
           };
