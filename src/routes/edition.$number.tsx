@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -23,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { EDITION_CAP, getCategory } from "@/lib/air10k/catalog";
 import { ownerQuery } from "@/lib/air10k/queries";
 import { formatEditionNumber } from "@/lib/air10k/rules";
-import { transferOwnershipFn } from "@/lib/air10k.functions";
+import { transferEdition } from "@/lib/air10k/local-store";
 import { forgetOwnerKey } from "@/lib/roll-session";
 
 function parseNumber(raw: string): number {
@@ -79,11 +78,10 @@ function OwnerPage() {
   const [handover, setHandover] = useState<{ url: string; ownerNumber: number } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const transfer = useServerFn(transferOwnershipFn);
   const transferMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!key) throw new Error("No key");
-      return transfer({ data: { editionNumber: number, key } });
+      return transferEdition(number, key);
     },
     onSuccess: (result) => {
       if (!result.ok) {

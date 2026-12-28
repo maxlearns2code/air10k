@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { SiteHeader } from "@/components/air10k/SiteHeader";
@@ -128,6 +128,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  // Hydrate client-side localStorage overrides after initial SSR-matched paint.
+  useEffect(() => {
+    void queryClient.invalidateQueries({ queryKey: ["air10k"] });
+  }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

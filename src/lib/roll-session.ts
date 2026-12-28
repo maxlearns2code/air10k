@@ -2,6 +2,8 @@
 // visitor rolled to that visitor, so only they can claim them. There are no accounts.
 import { useEffect, useState } from "react";
 
+import { resetLocalStore } from "./air10k/local-store";
+
 const SESSION_KEY = "air10k.session";
 const OWNER_LINKS_KEY = "air10k.ownerLinks";
 
@@ -23,6 +25,7 @@ function readSessionId(): string {
 export function resetRollSession(): void {
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(OWNER_LINKS_KEY);
+  resetLocalStore();
 }
 
 declare global {

@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { Check, Copy, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -31,7 +30,7 @@ import {
 import { sessionQuery, statsQuery } from "@/lib/air10k/queries";
 import { formatEditionNumber } from "@/lib/air10k/rules";
 import type { PairDTO, SessionState } from "@/lib/air10k/types";
-import { claimEditionFn, rollEditionFn } from "@/lib/air10k.functions";
+import { claimForSession, rollForSession } from "@/lib/air10k/local-store";
 import { rememberOwnerKey, useOwnerKeys, useRollSession } from "@/lib/roll-session";
 import { cn } from "@/lib/utils";
 
@@ -85,11 +84,10 @@ function Drop() {
   const inCategory = pairs.filter((p) => p.category === category);
   const selected = pairs.find((p) => p.id === selectedId && p.category === category) ?? inCategory[0] ?? null;
 
-  const roll = useServerFn(rollEditionFn);
   const rollMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!sessionId) throw new Error("Session not ready");
-      return roll({ data: { sessionId, category } });
+      return rollForSession(sessionId, category);
     },
     onSuccess: (result) => {
       if (!sessionId) return;
@@ -100,6 +98,7 @@ function Drop() {
         }));
         setSelectedId(result.pair.id);
         setHighlightedId(result.pair.id);
+        void queryClient.invalidateQueries({ queryKey: ["air10k", "archive"] });
       } else {
         toast("That roll matched an edition that already exists. Roll again.");
       }
@@ -107,11 +106,10 @@ function Drop() {
     onError: () => toast("The roll did not go through. Try again."),
   });
 
-  const claim = useServerFn(claimEditionFn);
   const claimMutation = useMutation({
-    mutationFn: (pairId: string) => {
+    mutationFn: async (pairId: string) => {
       if (!sessionId) throw new Error("Session not ready");
-      return claim({ data: { sessionId, pairId } });
+      return claimForSession(sessionId, pairId);
     },
     onSuccess: (result) => {
       if (result.ok && result.pair.editionNumber !== null) {

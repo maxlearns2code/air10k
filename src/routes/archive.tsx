@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -27,7 +26,7 @@ import {
 import { archiveQuery } from "@/lib/air10k/queries";
 import { COMBOS_PER_SILHOUETTE, COMBOS_TOTAL, TAGGABLE, canTag, formatEditionNumber, readinessNotes } from "@/lib/air10k/rules";
 import type { ArchivePairDTO } from "@/lib/air10k/types";
-import { tagPairFn } from "@/lib/air10k.functions";
+import { tagPair } from "@/lib/air10k/local-store";
 import { cn } from "@/lib/utils";
 
 const TITLE = "The Archive — Air10K";
@@ -106,12 +105,12 @@ function Archive() {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = data.pairs.find((p) => p.id === openId) ?? null;
 
-  const tag = useServerFn(tagPairFn);
   const tagMutation = useMutation({
-    mutationFn: (input: { pairId: string; status: "draft" | "flagged" | "approved" }) => tag({ data: input }),
+    mutationFn: async (input: { pairId: string; status: "draft" | "flagged" | "approved" }) =>
+      tagPair(input.pairId, input.status),
     onSuccess: (result) => {
       if (!result.ok) toast("That edition is already claimed and can no longer be re-tagged.");
-      void queryClient.invalidateQueries({ queryKey: ["air10k", "archive"] });
+      void queryClient.invalidateQueries({ queryKey: ["air10k"] });
     },
     onError: () => toast("The tag was not saved. Try again."),
   });
