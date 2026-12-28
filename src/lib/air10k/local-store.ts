@@ -24,6 +24,7 @@ import {
 import type {
   ArchivePage,
   ArchivePairDTO,
+  BuyResult,
   ClaimResult,
   ExportRow,
   OwnerView,
@@ -56,7 +57,11 @@ function makeSeedPair(input: {
   status: Status;
   createdAt: string;
   editionNumber?: number;
+  paidAt?: string;
   claimedAt?: string;
+  claimed?: boolean;
+  buyerName?: string;
+  size?: string;
   ownerNumber?: number;
   ownerKey?: string;
 }): StoredPair {
@@ -66,6 +71,7 @@ function makeSeedPair(input: {
     finish: input.finish,
   };
   const editionNumber = input.editionNumber ?? null;
+  const paidAt = input.paidAt ?? null;
   const claimedAt = input.claimedAt ?? null;
   const ownerNumber = input.ownerNumber ?? null;
   return {
@@ -79,13 +85,17 @@ function makeSeedPair(input: {
     status: input.status,
     createdAt: input.createdAt,
     editionNumber,
+    paidAt,
     claimedAt,
+    claimed: input.claimed ?? false,
+    buyerName: input.buyerName ?? null,
+    size: input.size ?? null,
     ownerNumber,
     sessionId: "00000000-0000-4000-8000-000000000000",
     ownerKey: input.ownerKey ?? null,
     transfers:
-      editionNumber !== null && claimedAt !== null && ownerNumber !== null
-        ? [{ ownerNumber, at: claimedAt }]
+      editionNumber !== null && (paidAt ?? claimedAt) !== null && ownerNumber !== null
+        ? [{ ownerNumber, at: (paidAt ?? claimedAt)! }]
         : [],
   };
 }
@@ -99,7 +109,11 @@ const SEED_PAIRS: StoredPair[] = [
     status: "bought",
     createdAt: "2026-12-21T10:00:00.000Z",
     editionNumber: 1,
+    paidAt: "2026-12-21T10:04:00.000Z",
     claimedAt: "2026-12-21T10:05:00.000Z",
+    claimed: true,
+    buyerName: "Jordan Vance",
+    size: "US 10",
     ownerNumber: 1,
     ownerKey: "000000000000000000000000000000000000000000000001",
   }),
@@ -111,7 +125,11 @@ const SEED_PAIRS: StoredPair[] = [
     status: "bought",
     createdAt: "2026-12-21T10:15:00.000Z",
     editionNumber: 2,
+    paidAt: "2026-12-21T10:19:00.000Z",
     claimedAt: "2026-12-21T10:20:00.000Z",
+    claimed: true,
+    buyerName: "Samira Lind",
+    size: "US 8.5",
     ownerNumber: 1,
     ownerKey: "000000000000000000000000000000000000000000000002",
   }),
@@ -200,7 +218,11 @@ function toPairDTO(pair: StoredPair): PairDTO {
     status: pair.status,
     createdAt: pair.createdAt,
     editionNumber: pair.editionNumber,
+    paidAt: pair.paidAt ?? null,
     claimedAt: pair.claimedAt,
+    claimed: pair.claimed ?? pair.status === "bought",
+    buyerName: pair.buyerName ?? null,
+    size: pair.size ?? null,
     ownerNumber: pair.ownerNumber,
   };
 }
@@ -255,10 +277,14 @@ export function rollForSession(sessionId: string, category: CategoryKey): RollRe
     finish: rolled.finish,
     name: editionName(rolled),
     story: editionStory(rolled),
-    status: "draft",
+    status: "approved",
     createdAt: new Date().toISOString(),
     editionNumber: null,
+    paidAt: null,
     claimedAt: null,
+    claimed: false,
+    buyerName: null,
+    size: null,
     ownerNumber: null,
     sessionId,
     ownerKey: null,
@@ -271,7 +297,11 @@ export function rollForSession(sessionId: string, category: CategoryKey): RollRe
   return { ok: true, pair: toPairDTO(pair) };
 }
 
-export function claimForSession(sessionId: string, pairId: string): ClaimResult {
+export function buyForSession(
+  sessionId: string,
+  pairId: string,
+  checkout: { buyerName: string; size: string },
+): BuyResult {
   const store = loadStore();
   const pair = store.pairs.find((p) => p.id === pairId);
 
@@ -295,15 +325,39 @@ export function claimForSession(sessionId: string, pairId: string): ClaimResult 
     0,
   );
   const editionNumber = maxNumber + 1;
-  const claimedAt = new Date().toISOString();
-  const ownerKey = generateOwnerKey();
+  const paidAt = new Date().toISOString();
 
   pair.status = "bought";
   pair.editionNumber = editionNumber;
-  pair.claimedAt = claimedAt;
+  pair.paidAt = paidAt;
+  pair.claimed = false;
+  pair.buyerName = checkout.buyerName.trim() || "Demo Shopper";
+  pair.size = checkout.size;
   pair.ownerNumber = 1;
+  pair.transfers = [{ ownerNumber: 1, at: paidAt }];
+
+  saveStore(store);
+  return { ok: true, pair: toPairDTO(pair) };
+}
+
+export function claimPaidEdition(sessionId: string, pairId: string): ClaimResult {
+  const store = loadStore();
+  const pair = store.pairs.find((p) => p.id === pairId);
+
+  if (!pair || pair.sessionId !== sessionId) {
+    return { ok: false, reason: "not_yours" };
+  }
+  if (pair.status !== "bought") {
+    return { ok: false, reason: "not_paid" };
+  }
+  if (pair.claimed) {
+    return { ok: false, reason: "already_claimed" };
+  }
+
+  const ownerKey = generateOwnerKey();
+  pair.claimed = true;
+  pair.claimedAt = new Date().toISOString();
   pair.ownerKey = ownerKey;
-  pair.transfers = [{ ownerNumber: 1, at: claimedAt }];
 
   saveStore(store);
   return { ok: true, pair: toPairDTO(pair), ownerKey };

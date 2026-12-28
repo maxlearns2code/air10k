@@ -12,7 +12,11 @@ export interface PairDTO {
   status: Status;
   createdAt: string;
   editionNumber: number | null;
+  paidAt: string | null;
   claimedAt: string | null;
+  claimed: boolean;
+  buyerName: string | null;
+  size: string | null;
   ownerNumber: number | null;
 }
 
@@ -40,9 +44,13 @@ export type RollResult =
   | { ok: true; pair: PairDTO }
   | { ok: false; reason: "try_again" };
 
+export type BuyResult =
+  | { ok: true; pair: PairDTO }
+  | { ok: false; reason: "not_yours" | "already_claimed" | "not_approved" | "sold_out" };
+
 export type ClaimResult =
   | { ok: true; pair: PairDTO; ownerKey: string }
-  | { ok: false; reason: "not_yours" | "already_claimed" | "not_approved" | "sold_out" };
+  | { ok: false; reason: "not_yours" | "not_paid" | "already_claimed" };
 
 export type OwnerView =
   | { valid: true; pair: PairDTO; ownerNumber: number }
