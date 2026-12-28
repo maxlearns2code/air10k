@@ -278,6 +278,12 @@ function Archive() {
                   <TableCell>
                     <p className="display text-xl">{pair.name}</p>
                     <p className="label text-muted-foreground">{getCategory(pair.category).name}</p>
+                    {pair.buyerName && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Buyer: {pair.buyerName}
+                        {pair.size ? ` · ${pair.size}` : ""}
+                      </p>
+                    )}
                   </TableCell>
                   <TableCell className="spec whitespace-nowrap">{pair.comboId}</TableCell>
                   <TableCell>
@@ -318,6 +324,12 @@ function Archive() {
                   <Swatches pair={pair} />
                   <span className="label text-muted-foreground">{getFinish(pair.finish).name}</span>
                 </div>
+                {pair.buyerName && (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Bought by {pair.buyerName}
+                    {pair.size ? ` · ${pair.size}` : ""}
+                  </p>
+                )}
               </button>
               <div className="mt-auto border-t border-foreground p-3">
                 <Tagger pair={pair} />

@@ -138,6 +138,12 @@ function OwnerPage() {
             </p>
             <h2 className="display mt-2 text-4xl">{pair.name}</h2>
             <p className="mt-2 text-sm">{pair.story}</p>
+            {pair.buyerName && (
+              <p className="label mt-3 text-muted-foreground">
+                Original buyer: {pair.buyerName}
+                {pair.size ? ` · ${pair.size}` : ""}
+              </p>
+            )}
           </div>
         </section>
 
