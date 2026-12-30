@@ -241,8 +241,8 @@ function Landing() {
                   ["4. Buy in checkout", "Select size, complete demo checkout, and reserve your edition number."],
                   ["5. Claim in modal", "Confirm your claim right after payment (or batch-claim multiple bought pairs)."],
                   [
-                    "6. Certificate & resale transfer",
-                    "Download the numbered PNG certificate and unlock a transferable /edition/XXXXX?key=... authenticity link to pass on if you resell the pair.",
+                    "6. Account, certificate & resale",
+                    "Manage bought pairs in your Account (/account), download numbered PNG certificates, and transfer your authenticity link if you resell.",
                   ],
                 ].map(([title, text]) => (
                   <li key={title} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-4">
