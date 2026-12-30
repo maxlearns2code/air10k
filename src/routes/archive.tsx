@@ -1,11 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
-import { Download } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { EditionCardButton } from "@/components/air10k/EditionCardButton";
-import { Countdown, SectionLabel, StatusTag, ZoneSpecReadout } from "@/components/air10k/parts";
+import { Countdown, SectionLabel, ZoneSpecReadout } from "@/components/air10k/parts";
 import { StudioViews } from "@/components/air10k/StudioViews";
 import { Silhouette } from "@/components/silhouettes";
 import { Button } from "@/components/ui/button";
@@ -14,29 +12,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   CATEGORIES,
   PALETTE,
-  STATUSES,
-  STATUS_LABEL,
   colourAt,
   getCategory,
   getFinish,
   isCategoryKey,
   type CategoryKey,
-  type Status,
 } from "@/lib/air10k/catalog";
 import { archiveQuery } from "@/lib/air10k/queries";
-import { COMBOS_PER_SILHOUETTE, COMBOS_TOTAL, TAGGABLE, canTag, formatEditionNumber, readinessNotes } from "@/lib/air10k/rules";
+import { COMBOS_PER_SILHOUETTE, COMBOS_TOTAL, formatEditionNumber, readinessNotes } from "@/lib/air10k/rules";
 import type { ArchivePairDTO } from "@/lib/air10k/types";
-import { readExport, tagPair } from "@/lib/air10k/local-store";
-import { resetRollSession } from "@/lib/roll-session";
 import { cn } from "@/lib/utils";
 
 const TITLE = "The Collection | Air10K";
 const DESCRIPTION =
-  "Nike's full collection view: every rolled edition, filterable by silhouette and status, with approval tags and structured export.";
+  "Every bought Air10K edition across the 10,000-pair collection, filterable by silhouette.";
 
 interface ArchiveSearch {
   category?: CategoryKey;
-  status?: Status;
   view?: "table";
   page?: number;
 }
@@ -46,14 +38,12 @@ export const Route = createFileRoute("/archive")({
     const out: ArchiveSearch = {};
     const category = search["category"];
     if (isCategoryKey(category)) out.category = category;
-    const status = STATUSES.find((s) => s === search["status"]);
-    if (status) out.status = status;
     if (search["view"] === "table") out.view = "table";
     const page = Number(search["page"]);
     if (Number.isInteger(page) && page > 1) out.page = page;
     return out;
   },
-  loaderDeps: ({ search }) => ({ category: search.category, status: search.status, page: search.page ?? 1 }),
+  loaderDeps: ({ search }) => ({ category: search.category, status: "bought" as const, page: search.page ?? 1 }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(archiveQuery(deps)),
   head: () => ({
     meta: [
@@ -77,15 +67,13 @@ export const Route = createFileRoute("/archive")({
 /** Next URL state: a null value clears that filter; other values are kept. */
 function nextSearch(
   current: ArchiveSearch,
-  patch: { category?: CategoryKey | null; status?: Status | null; view?: "table" | null; page?: number | null },
+  patch: { category?: CategoryKey | null; view?: "table" | null; page?: number | null },
 ): ArchiveSearch {
   const out: ArchiveSearch = {};
   const category = patch.category === undefined ? current.category : patch.category;
-  const status = patch.status === undefined ? current.status : patch.status;
   const view = patch.view === undefined ? current.view : patch.view;
   const page = patch.page === undefined ? current.page : patch.page;
   if (category) out.category = category;
-  if (status) out.status = status;
   if (view) out.view = view;
   if (page && page > 1) out.page = page;
   return out;
@@ -99,91 +87,21 @@ function Archive() {
   const search = Route.useSearch();
   const page = search.page ?? 1;
   const { data } = useQuery({
-    ...archiveQuery({ category: search.category, status: search.status, page }),
+    ...archiveQuery({ category: search.category, status: "bought", page }),
     initialData: Route.useLoaderData(),
   });
-  const queryClient = useQueryClient();
   const [openId, setOpenId] = useState<string | null>(null);
   const open = data.pairs.find((p) => p.id === openId) ?? null;
-
-  const tagMutation = useMutation({
-    mutationFn: async (input: { pairId: string; status: "draft" | "flagged" | "approved" }) =>
-      tagPair(input.pairId, input.status),
-    onSuccess: (result) => {
-      if (!result.ok) toast("That edition is already claimed and can no longer be re-tagged.");
-      void queryClient.invalidateQueries({ queryKey: ["air10k"] });
-    },
-    onError: () => toast("The tag was not saved. Try again."),
-  });
 
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
   const chip = (active: boolean) =>
     cn("label border px-3 py-2", active ? "border-foreground bg-foreground text-background" : "border-hairline hover:border-foreground");
 
-  const Tagger = ({ pair }: { pair: ArchivePairDTO }) =>
-    pair.status === "bought" ? (
-      <StatusTag status="bought" />
-    ) : (
-      <div className="flex" role="group" aria-label={`Tag ${pair.name}`}>
-        {TAGGABLE.map((status) => (
-          <button
-            key={status}
-            type="button"
-            disabled={!canTag(pair.status, status) || tagMutation.isPending}
-            aria-pressed={pair.status === status}
-            onClick={() => {
-              if (status !== "bought" && status !== pair.status) tagMutation.mutate({ pairId: pair.id, status });
-            }}
-            className={cn(
-              "label -mr-px border px-2 py-1.5",
-              pair.status === status
-                ? status === "flagged"
-                  ? "z-10 border-varsity bg-varsity text-varsity-foreground"
-                  : "z-10 border-foreground bg-foreground text-background"
-                : "border-hairline text-muted-foreground hover:border-foreground hover:text-foreground",
-            )}
-          >
-            {STATUS_LABEL[status]}
-          </button>
-        ))}
-      </div>
-    );
-
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <SectionLabel index="Nike side">Archive &amp; Export</SectionLabel>
-          <h1 className="display mt-4 text-6xl sm:text-7xl">The Collection</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="lg"
-            variant="outline"
-            onClick={() => {
-              resetRollSession();
-              void queryClient.invalidateQueries({ queryKey: ["air10k"] });
-              toast("Demo state reset to the seeded archive.");
-            }}
-          >
-            Reset Demo
-          </Button>
-          <Button
-            size="lg"
-            onClick={() => {
-              const rows = readExport();
-              const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = "air10k-approved-bought.json";
-              link.click();
-              URL.revokeObjectURL(url);
-            }}
-          >
-            <Download /> Export Approved / Bought (JSON)
-          </Button>
-        </div>
+      <div>
+        <SectionLabel index="Nike side">10,000 Edition Collection</SectionLabel>
+        <h1 className="display mt-4 text-6xl sm:text-7xl">The Collection</h1>
       </div>
 
       <dl className="mt-8 grid grid-cols-1 border border-foreground sm:grid-cols-3">
@@ -203,40 +121,22 @@ function Archive() {
         </div>
       </dl>
 
-      {/* Filters */}
-      <div className="mt-8 space-y-3">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by silhouette">
-          <span className="label w-20 text-muted-foreground">Silhouette</span>
-          <Link to="/archive" search={nextSearch(search, { category: null, page: null })} className={chip(!search.category)}>
-            All
+      {/* Silhouette filter */}
+      <div className="mt-8 flex flex-wrap items-center gap-2" role="group" aria-label="Filter by silhouette">
+        <span className="label w-20 text-muted-foreground">Silhouette</span>
+        <Link to="/archive" search={nextSearch(search, { category: null, page: null })} className={chip(!search.category)}>
+          All
+        </Link>
+        {CATEGORIES.map((c) => (
+          <Link
+            key={c.key}
+            to="/archive"
+            search={nextSearch(search, { category: c.key, page: null })}
+            className={chip(search.category === c.key)}
+          >
+            {c.name}
           </Link>
-          {CATEGORIES.map((c) => (
-            <Link
-              key={c.key}
-              to="/archive"
-              search={nextSearch(search, { category: c.key, page: null })}
-              className={chip(search.category === c.key)}
-            >
-              {c.name}
-            </Link>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
-          <span className="label w-20 text-muted-foreground">Status</span>
-          <Link to="/archive" search={nextSearch(search, { status: null, page: null })} className={chip(!search.status)}>
-            All
-          </Link>
-          {STATUSES.map((s) => (
-            <Link
-              key={s}
-              to="/archive"
-              search={nextSearch(search, { status: s, page: null })}
-              className={chip(search.status === s)}
-            >
-              {STATUS_LABEL[s]}
-            </Link>
-          ))}
-        </div>
+        ))}
       </div>
 
       <div className="mt-6 flex items-center justify-between gap-4 border-b border-foreground pb-3">
@@ -255,14 +155,14 @@ function Archive() {
 
       {data.pairs.length === 0 ? (
         <p className="spec mt-10 text-muted-foreground">
-          No editions match. Editions appear here as soon as they are rolled in the drop.
+          No bought editions match yet. Buy a pair in The Studio to add it to the collection.
         </p>
       ) : search.view === "table" ? (
         <div className="mt-4 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="border-foreground">
-                {["", "Edition", "SKU", "Zones", "Finish", "No.", "Tag", ""].map((h, i) => (
+                {["", "Edition", "SKU", "Zones", "Finish", "No.", ""].map((h, i) => (
                   <TableHead key={i} className="label text-muted-foreground">
                     {h}
                   </TableHead>
@@ -292,9 +192,6 @@ function Archive() {
                   <TableCell className="spec whitespace-nowrap">{getFinish(pair.finish).name}</TableCell>
                   <TableCell className="spec whitespace-nowrap">
                     {pair.editionNumber !== null ? formatEditionNumber(pair.editionNumber) : "-"}
-                  </TableCell>
-                  <TableCell>
-                    <Tagger pair={pair} />
                   </TableCell>
                   <TableCell>
                     <Button size="xs" variant="outline" onClick={() => setOpenId(pair.id)}>
@@ -331,9 +228,6 @@ function Archive() {
                   </p>
                 )}
               </button>
-              <div className="mt-auto border-t border-foreground p-3">
-                <Tagger pair={pair} />
-              </div>
             </li>
           ))}
         </ul>
@@ -374,8 +268,10 @@ function Archive() {
               <Silhouette category={open.category} zones={open.zones} className="w-full" title={open.name} />
               <p className="text-sm">{open.story}</p>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Tagger pair={open} />
-                <span className="label text-muted-foreground">Rolled {date(open.createdAt)}</span>
+                <span className="label text-varsity">
+                  {open.editionNumber !== null ? `${formatEditionNumber(open.editionNumber)} / 10,000` : "Bought"}
+                </span>
+                <span className="label text-muted-foreground">Bought {date(open.paidAt ?? open.createdAt)}</span>
               </div>
               <ZoneSpecReadout edition={open} />
               <section>
