@@ -177,20 +177,20 @@ function Drop() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <SectionLabel index="Customer side">Roll · Buy · Claim</SectionLabel>
-          <h1 className="display mt-4 text-6xl sm:text-7xl">The Studio</h1>
-          <p className="label mt-2 text-muted-foreground">
-            Signed in as demo shopper: <span className="text-foreground">{demoUser.name}</span> ({demoUser.email})
-          </p>
+          <h1 className="display mt-4 text-5xl sm:text-7xl">The Studio</h1>
         </div>
-        <p className="label text-right text-muted-foreground">
+        <p className="label text-left text-muted-foreground sm:text-right">
           Pairs remaining
           <br />
-          <Countdown className="display text-3xl text-foreground" />
+          <Countdown className="display text-2xl text-foreground sm:text-3xl" />
         </p>
       </div>
 
-      {/* Category: the only choice */}
-      <nav className="mt-8 grid grid-cols-2 border border-foreground sm:grid-cols-5" aria-label="Silhouette">
+      {/* Category: 5 equal tabs on mobile and desktop with full model names */}
+      <nav
+        className="mt-6 grid grid-cols-5 border border-foreground sm:mt-8"
+        aria-label="Silhouette"
+      >
         {CATEGORIES.map((c) => (
           <Link
             key={c.key}
@@ -198,19 +198,22 @@ function Drop() {
             search={{ category: c.key }}
             aria-current={c.key === category ? "page" : undefined}
             className={cn(
-              "-mb-px -mr-px flex flex-col gap-1 border-r border-b border-foreground px-3 py-3 last:col-span-2 sm:last:col-span-1",
+              "flex min-w-0 flex-col items-center justify-center gap-1 border-r border-foreground px-1 py-2 text-center last:border-r-0 sm:items-start sm:px-3 sm:py-3 sm:text-left",
               c.key === category ? "bg-foreground text-background" : "hover:bg-secondary",
             )}
           >
-            <span className="label opacity-70">Category {c.index}</span>
-            <span className="display text-xl sm:text-2xl">{c.name}</span>
+            <span className="label hidden opacity-70 sm:block">Category {c.index}</span>
+            <span className="display text-[11px] leading-tight sm:text-xl lg:text-2xl">{c.name}</span>
           </Link>
         ))}
       </nav>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        {/* Preview */}
-        <section className="min-w-0 border border-foreground" aria-label="Edition preview">
+      <div className="mt-4 grid gap-4 lg:mt-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6">
+        {/* Preview: 2nd on mobile (after Generate), left column on desktop */}
+        <section
+          className="order-2 min-w-0 border border-foreground lg:order-none lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:self-start"
+          aria-label="Edition preview"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-foreground px-4 py-2">
             <span className="label">{getCategory(category).name} — locked silhouette</span>
             {selected ? <StatusTag status={selected.status} /> : <span className="label text-muted-foreground">No edition yet</span>}
@@ -223,56 +226,55 @@ function Drop() {
               title={selected ? selected.name : `${getCategory(category).name} wireframe`}
             />
           </div>
-          <div className="border-t border-foreground px-4 py-4">
-            {selected ? (
-              <>
-                <p className="label text-muted-foreground" data-testid="sku">
-                  SKU {selected.comboId}
-                  {selected.editionNumber !== null && ` — ${formatEditionNumber(selected.editionNumber)} / 10,000`}
-                </p>
-                <h2 className="display mt-2 text-4xl sm:text-5xl" data-testid="edition-name">
-                  {selected.name}
-                </h2>
-                <p className="mt-2 max-w-xl text-sm sm:text-base">{selected.story}</p>
-              </>
-            ) : (
-              <p className="spec text-muted-foreground">
-                The shape is fixed. Roll to see which edition the engine deals you.
+          {selected && (
+            <div className="border-t border-foreground px-4 py-4">
+              <p className="label text-muted-foreground" data-testid="sku">
+                SKU {selected.comboId}
+                {selected.editionNumber !== null && ` — ${formatEditionNumber(selected.editionNumber)} / 10,000`}
               </p>
-            )}
-          </div>
+              <h2 className="display mt-2 text-4xl sm:text-5xl" data-testid="edition-name">
+                {selected.name}
+              </h2>
+              <p className="mt-2 max-w-xl text-sm sm:text-base">{selected.story}</p>
+            </div>
+          )}
         </section>
 
-        {/* Roll + spec */}
-        <div className="flex min-w-0 flex-col gap-6">
-          <ClaimPanel
-            key={selected?.id ?? "no-edition"}
-            pair={selected}
-            unclaimedPairs={unclaimedPairs}
-            ownerKey={selected?.editionNumber != null ? ownerKeys[String(selected.editionNumber)] : undefined}
-            soldOut={soldOut}
-            claiming={claimMutation.isPending}
-            highlight={selected !== null && highlightedId === selected.id}
-            onHighlightEnd={() => setHighlightedId(null)}
-            onOpenBuy={() => { if (selected) setBuyPair(selected); }}
-            onOpenClaim={(pairToClaim) => setClaimPair(pairToClaim)}
-            onClaimAll={() => {
-              if (!sessionId) return;
-              let claimedCount = 0;
-              for (const p of unclaimedPairs) {
-                const res = claimPaidEdition(sessionId, p.id);
-                if (res.ok && res.pair.editionNumber !== null) {
-                  rememberOwnerKey(res.pair.editionNumber, res.ownerKey);
-                  claimedCount += 1;
-                }
+        {/* Buy & Claim: 3rd on mobile (after Preview), top-right on desktop */}
+        <ClaimPanel
+          key={selected?.id ?? "no-edition"}
+          className="order-3 lg:order-none lg:col-start-2 lg:row-start-1"
+          pair={selected}
+          unclaimedPairs={unclaimedPairs}
+          ownerKey={selected?.editionNumber != null ? ownerKeys[String(selected.editionNumber)] : undefined}
+          soldOut={soldOut}
+          claiming={claimMutation.isPending}
+          highlight={selected !== null && highlightedId === selected.id}
+          onHighlightEnd={() => setHighlightedId(null)}
+          onOpenBuy={() => { if (selected) setBuyPair(selected); }}
+          onOpenClaim={(pairToClaim) => setClaimPair(pairToClaim)}
+          onClaimAll={() => {
+            if (!sessionId) return;
+            let claimedCount = 0;
+            for (const p of unclaimedPairs) {
+              const res = claimPaidEdition(sessionId, p.id);
+              if (res.ok && res.pair.editionNumber !== null) {
+                rememberOwnerKey(res.pair.editionNumber, res.ownerKey);
+                claimedCount += 1;
               }
-              if (claimedCount > 0) {
-                toast(`Claimed ${claimedCount} editions — certificates & owner links unlocked.`);
-                void queryClient.invalidateQueries({ queryKey: ["air10k"] });
-              }
-            }}
-          />
-          <section className="border border-foreground p-4" aria-label="Generate">
+            }
+            if (claimedCount > 0) {
+              toast(`Claimed ${claimedCount} editions — certificates & owner links unlocked.`);
+              void queryClient.invalidateQueries({ queryKey: ["air10k"] });
+            }
+          }}
+        />
+
+        {/* Generate: 1st on mobile (right after filter bar), middle-right on desktop */}
+        <section
+          className="order-1 border border-foreground p-4 lg:order-none lg:col-start-2 lg:row-start-2"
+          aria-label="Generate"
+        >
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 size="lg"
@@ -288,31 +290,32 @@ function Drop() {
                 Unlimited rolls — {total} rolled
               </p>
             </div>
-            <ol className="mt-4 grid grid-cols-3 border-t border-hairline pt-3">
+            <ol className="mt-4 grid grid-cols-3 gap-3 border-t border-hairline pt-3">
               {[
-                ["Rules", "Colourway, checks, SKU, name"],
-                ["Studio Views", "Four angles, instantly"],
-                ["Human gate", "Nike approval"],
+                ["Roll", "Rules, SKU, 4 views"],
+                ["Buy", "Size & checkout"],
+                ["Claim", "Certificate & link"],
               ].map(([title, text], i) => (
-                <li key={title} className="pr-2">
-                  <p className="label text-muted-foreground">0{i + 1}</p>
-                  <p className="label mt-1">{title}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{text}</p>
+                <li key={title} className="min-w-0">
+                  <p className="label flex items-baseline gap-1.5">
+                    <span className="text-varsity">0{i + 1}</span>
+                    <span>{title}</span>
+                  </p>
+                  <p className="mt-1 text-xs leading-snug text-muted-foreground">{text}</p>
                 </li>
               ))}
             </ol>
           </section>
 
-          {selected && (
-            <section aria-label="Zone spec">
-              <div className="mb-2 flex items-center justify-between">
-                <h2 className="label">Zone Spec Readout</h2>
-                <span className="label text-muted-foreground">Rolled — not editable</span>
-              </div>
-              <ZoneSpecReadout edition={selected} />
-            </section>
-          )}
-        </div>
+        {selected && (
+          <section className="order-4 lg:order-none lg:col-start-2 lg:row-start-3" aria-label="Zone spec">
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="label">Zone Spec Readout</h2>
+              <span className="label text-muted-foreground">Rolled — not editable</span>
+            </div>
+            <ZoneSpecReadout edition={selected} />
+          </section>
+        )}
       </div>
 
       {selected && (
@@ -561,6 +564,7 @@ function ClaimDialog({
 
 function ClaimPanel({
   pair,
+  className,
   unclaimedPairs,
   ownerKey,
   soldOut,
@@ -572,6 +576,7 @@ function ClaimPanel({
   onClaimAll,
 }: {
   pair: PairDTO | null;
+  className?: string;
   unclaimedPairs: PairDTO[];
   ownerKey: string | undefined;
   soldOut: boolean;
@@ -617,11 +622,8 @@ function ClaimPanel({
 
   if (!pair) {
     return (
-      <section className="flex flex-col gap-4 border border-foreground p-4" aria-label="Buy and claim" data-testid="claim-card">
-        <div>
-          <h2 className="label">Buy &amp; Claim</h2>
-          <p className="mt-2 text-sm">Generate editions first. Buy your favourite pair, then claim your edition certificate.</p>
-        </div>
+      <section className={cn("flex flex-col gap-4 border border-foreground p-4", className)} aria-label="Buy and claim" data-testid="claim-card">
+        <h2 className="label">Buy &amp; Claim</h2>
         <Button size="lg" variant="outline" disabled>No edition to buy</Button>
         <Button variant="outline" disabled>Download Edition Card (PNG)</Button>
         <p className="label text-muted-foreground">Unlocks after purchase and claim</p>
@@ -637,7 +639,7 @@ function ClaimPanel({
 
   return (
     <section
-      className={cn("flex flex-col gap-4 border border-foreground p-4", highlight && "claim-highlight")}
+      className={cn("flex flex-col gap-4 border border-foreground p-4", highlight && "claim-highlight", className)}
       aria-label="Buy and claim"
       data-testid="claim-card"
       data-highlight={highlight}
