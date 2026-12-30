@@ -1,13 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
+import { Mail, ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
-import { EditionCardButton } from "@/components/air10k/EditionCardButton";
 import { Countdown, SectionLabel, ZoneSpecReadout } from "@/components/air10k/parts";
 import { StudioViews } from "@/components/air10k/StudioViews";
 import { Silhouette } from "@/components/silhouettes";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   CATEGORIES,
@@ -91,6 +94,10 @@ function Archive() {
     initialData: Route.useLoaderData(),
   });
   const [openId, setOpenId] = useState<string | null>(null);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [inquirySent, setInquirySent] = useState(false);
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [offerNote, setOfferNote] = useState("");
   const open = data.pairs.find((p) => p.id === openId) ?? null;
 
   const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
@@ -178,12 +185,6 @@ function Archive() {
                   <TableCell>
                     <p className="display text-xl">{pair.name}</p>
                     <p className="label text-muted-foreground">{getCategory(pair.category).name}</p>
-                    {pair.buyerName && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Buyer: {pair.buyerName}
-                        {pair.size ? ` · ${pair.size}` : ""}
-                      </p>
-                    )}
                   </TableCell>
                   <TableCell className="spec whitespace-nowrap">{pair.comboId}</TableCell>
                   <TableCell>
@@ -207,7 +208,7 @@ function Archive() {
         <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {data.pairs.map((pair) => (
             <li key={pair.id} className="flex flex-col border border-foreground" data-testid="archive-card">
-              <button type="button" className="block p-3 text-left" onClick={() => setOpenId(pair.id)}>
+              <button type="button" className="block w-full p-3 text-left" onClick={() => setOpenId(pair.id)}>
                 <div className="flex items-center justify-between">
                   <span className="label text-muted-foreground">{getCategory(pair.category).name}</span>
                   <span className="label">
@@ -221,12 +222,6 @@ function Archive() {
                   <Swatches pair={pair} />
                   <span className="label text-muted-foreground">{getFinish(pair.finish).name}</span>
                 </div>
-                {pair.buyerName && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Bought by {pair.buyerName}
-                    {pair.size ? ` · ${pair.size}` : ""}
-                  </p>
-                )}
               </button>
             </li>
           ))}
@@ -255,7 +250,17 @@ function Archive() {
         </nav>
       )}
 
-      <Dialog open={open !== null} onOpenChange={(o) => !o && setOpenId(null)}>
+      <Dialog
+        open={open !== null}
+        onOpenChange={(o) => {
+          if (!o) {
+            setOpenId(null);
+            setContactOpen(false);
+            setInquirySent(false);
+            setOfferNote("");
+          }
+        }}
+      >
         <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-none border-foreground">
           {open && (
             <>
@@ -282,28 +287,79 @@ function Archive() {
                   ))}
                 </ul>
               </section>
-              <section>
-                <h3 className="label">Provenance</h3>
-                {open.transfers.length === 0 ? (
-                  <p className="spec mt-2 text-muted-foreground">Unclaimed. No owner yet.</p>
-                ) : (
-                  <ol className="spec mt-2 border-t border-hairline">
-                    {open.transfers.map((t) => (
-                      <li key={t.ownerNumber} className="flex justify-between border-b border-hairline py-2">
-                        <span>
-                          Owner #{t.ownerNumber}
-                          {t.ownerNumber === open.ownerNumber && <span className="label ml-2 text-varsity">Current</span>}
-                        </span>
-                        <span className="text-muted-foreground">
-                          {t.ownerNumber === 1 ? "Claimed" : "Transferred"} {date(t.at)}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
+              <StudioViews pair={open} />
+
+              <section className="border border-foreground p-4" aria-label="Second-hand inquiry">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="label flex items-center gap-1.5">
+                      <ShieldCheck className="size-3.5 text-varsity" /> Second-Hand Resale via Nike
+                    </h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Interested in buying this pair second-hand? Nike forwards your request privately
+                      without sharing the owner&apos;s personal email.
+                    </p>
+                  </div>
+                  {!contactOpen && !inquirySent && (
+                    <Button size="sm" variant="varsity" onClick={() => setContactOpen(true)}>
+                      <Mail /> Contact Owner via Nike
+                    </Button>
+                  )}
+                </div>
+
+                {inquirySent && (
+                  <p className="mt-3 border border-hairline bg-secondary p-3 text-xs">
+                    Request sent to Nike Concierge for{" "}
+                    <span className="font-medium">
+                      {open.editionNumber !== null ? formatEditionNumber(open.editionNumber) : open.name}
+                    </span>
+                    . If the current owner accepts, Nike will connect the transfer securely.
+                  </p>
+                )}
+
+                {contactOpen && !inquirySent && (
+                  <form
+                    className="mt-4 space-y-3 border-t border-hairline pt-3"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setInquirySent(true);
+                      setContactOpen(false);
+                      toast("Second-hand inquiry sent via Nike Concierge.");
+                    }}
+                  >
+                    <div className="space-y-1">
+                      <Label htmlFor="resale-email" className="label">Your email (kept private by Nike)</Label>
+                      <Input
+                        id="resale-email"
+                        type="email"
+                        required
+                        placeholder="you@example.com"
+                        value={buyerEmail}
+                        onChange={(e) => setBuyerEmail(e.target.value)}
+                        className="rounded-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="resale-note" className="label">Message / Offer (optional)</Label>
+                      <Input
+                        id="resale-note"
+                        placeholder="Interested in buying this edition..."
+                        value={offerNote}
+                        onChange={(e) => setOfferNote(e.target.value)}
+                        className="rounded-none"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button type="button" size="sm" variant="outline" onClick={() => setContactOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" size="sm" variant="varsity">
+                        Send via Nike
+                      </Button>
+                    </div>
+                  </form>
                 )}
               </section>
-              <StudioViews pair={open} />
-              <EditionCardButton pair={open} caption="Archival spec & proof record" />
             </>
           )}
         </DialogContent>
