@@ -2,22 +2,16 @@
 // On the server (SSR), reads always return the seeded baseline so initial hydration matches.
 import {
   EDITION_CAP,
-  getCategory,
-  getFinish,
-  colourAt,
   type CategoryKey,
   type FinishKey,
   type Status,
   type Zones,
 } from "./catalog";
 import {
-  canTag,
   comboId,
   editionName,
   editionStory,
-  isExportable,
   pairsRemaining,
-  readinessNotes,
   rollEdition,
   type Edition,
 } from "./rules";
@@ -26,7 +20,6 @@ import type {
   ArchivePairDTO,
   BuyResult,
   ClaimResult,
-  ExportRow,
   OwnerView,
   PairDTO,
   RollResult,
@@ -389,55 +382,6 @@ export function readArchive(filters: {
     page: filters.page,
     pageSize: ARCHIVE_PAGE_SIZE,
   };
-}
-
-export function tagPair(
-  pairId: string,
-  status: "draft" | "flagged" | "approved",
-): { ok: true } | { ok: false; reason: string } {
-  const store = loadStore();
-  const pair = store.pairs.find((p) => p.id === pairId);
-  if (!pair) return { ok: false, reason: "not_found" };
-  if (!canTag(pair.status, status)) return { ok: false, reason: "already_bought" };
-
-  pair.status = status;
-  saveStore(store);
-  return { ok: true };
-}
-
-export function readExport(): ExportRow[] {
-  const store = loadStore();
-  return store.pairs
-    .filter((p) => isExportable(p.status))
-    .sort((a, b) => (a.editionNumber ?? Number.MAX_SAFE_INTEGER) - (b.editionNumber ?? Number.MAX_SAFE_INTEGER))
-    .map((pair) => {
-      const category = getCategory(pair.category);
-      const finish = getFinish(pair.finish);
-      return {
-        sku: pair.comboId,
-        editionNumber: pair.editionNumber,
-        status: pair.status,
-        silhouette: category.name,
-        finish: finish.name,
-        zones: pair.zones.map((colourIndex, idx) => {
-          const colour = colourAt(colourIndex);
-          return {
-            zone: category.zoneLabels[idx] ?? `Zone ${idx + 1}`,
-            colour: colour.name,
-            hex: colour.hex,
-          };
-        }),
-        name: pair.name,
-        story: pair.story,
-        readinessNotes: readinessNotes({
-          category: pair.category,
-          zones: pair.zones,
-          finish: pair.finish,
-        }),
-        createdAt: pair.createdAt,
-        claimedAt: pair.claimedAt,
-      };
-    });
 }
 
 export function readOwnerView(editionNumber: number, key: string | undefined): OwnerView {

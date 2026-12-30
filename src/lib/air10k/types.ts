@@ -66,17 +66,3 @@ export interface ArchivePage {
   page: number;
   pageSize: number;
 }
-
-export interface ExportRow {
-  sku: string;
-  editionNumber: number | null;
-  status: Status;
-  silhouette: string;
-  finish: string;
-  zones: { zone: string; colour: string; hex: string }[];
-  name: string;
-  story: string;
-  readinessNotes: string[];
-  createdAt: string;
-  claimedAt: string | null;
-}
