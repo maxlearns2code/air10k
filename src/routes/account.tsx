@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getCategory, getFinish } from "@/lib/air10k/catalog";
-import { claimPaidEdition } from "@/lib/air10k/local-store";
+import { claimAllForSession, claimPaidEdition } from "@/lib/air10k/local-store";
 import { sessionQuery } from "@/lib/air10k/queries";
 import { formatEditionNumber } from "@/lib/air10k/rules";
 import {
@@ -78,16 +78,14 @@ function AccountPage() {
 
   const handleClaimAll = () => {
     if (!sessionId) return;
-    let count = 0;
-    for (const p of unclaimedPairs) {
-      const res = claimPaidEdition(sessionId, p.id);
-      if (res.ok && res.pair.editionNumber !== null) {
-        rememberOwnerKey(res.pair.editionNumber, res.ownerKey);
-        count += 1;
+    const claimed = claimAllForSession(sessionId);
+    for (const item of claimed) {
+      if (item.pair.editionNumber !== null) {
+        rememberOwnerKey(item.pair.editionNumber, item.ownerKey);
       }
     }
-    if (count > 0) {
-      toast(`Claimed ${count} editions. Certificates & owner links unlocked.`);
+    if (claimed.length > 0) {
+      toast(`Claimed ${claimed.length} editions. Certificates & owner links unlocked.`);
       void queryClient.invalidateQueries({ queryKey: ["air10k"] });
     }
   };

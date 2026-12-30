@@ -359,6 +359,26 @@ export function claimPaidEdition(sessionId: string, pairId: string): ClaimResult
   return { ok: true, pair: toPairDTO(pair), ownerKey };
 }
 
+/** Claims every paid-but-unclaimed pair in the given session in one atomic save. */
+export function claimAllForSession(sessionId: string): { pair: PairDTO; ownerKey: string }[] {
+  const store = loadStore();
+  const claimed: { pair: PairDTO; ownerKey: string }[] = [];
+  const now = new Date().toISOString();
+
+  for (const pair of store.pairs) {
+    if (pair.sessionId === sessionId && pair.status === "bought" && !pair.claimed) {
+      const ownerKey = generateOwnerKey();
+      pair.claimed = true;
+      pair.claimedAt = now;
+      pair.ownerKey = ownerKey;
+      claimed.push({ pair: toPairDTO(pair), ownerKey });
+    }
+  }
+
+  if (claimed.length > 0) saveStore(store);
+  return claimed;
+}
+
 export function readArchive(filters: {
   category?: CategoryKey | undefined;
   status?: Status | undefined;
