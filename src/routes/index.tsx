@@ -178,10 +178,10 @@ function Landing() {
               <div>
                 <p className="label text-muted-foreground">03 · /archive</p>
                 <p className="display mt-4 text-5xl">The Collection</p>
-                <h3 className="display mt-2 text-2xl">Full Archive &amp; Export</h3>
+                <h3 className="display mt-2 text-2xl">Public Showcase &amp; Resale</h3>
                 <p className="mt-3 text-sm leading-relaxed">
-                  Displays the entire collection in one place: filter by silhouette or status, review and
-                  flag editions, inspect buyer records, and export production-ready JSON.
+                  Displays every bought edition in one place: filter by silhouette, inspect specs and
+                  Studio Views, and contact owners privately via Nike for second-hand resale.
                 </p>
               </div>
               <Link to="/archive" className="label mt-6 inline-flex items-center gap-1 border-b border-foreground pb-1 self-start">
@@ -212,12 +212,12 @@ function Landing() {
                 {[
                   ["Locked silhouettes", "Five iconic shapes that never drift."],
                   ["1-of-1 uniqueness lock", "No two identical pairs can exist. Once a SKU is bought, that colourway is permanently unavailable to everyone else."],
-                  ["Archive curation", "Review every rolled pair in The Collection (/archive) and flag any edition before purchase."],
+                  ["Public collection showcase", "Every bought edition is showcased in The Collection (/archive) without exposing personal owner data."],
                   ["10,000 hard cap", `Exactly ${fmt(EDITION_CAP)} numbered editions across all five silhouettes.`],
-                  ["Structured JSON export", "Export approved and bought editions with full zone specs and factory readiness notes."],
+                  ["Nike-mediated resale", "Second-hand buyers can inquire on any pair through Nike Concierge without seeing the owner's personal email."],
                   [
-                    "Archival edition record",
-                    "Every bought pair gets a numbered PNG certificate (#XXXXX / 10,000) and buyer record.",
+                    "Private owner provenance",
+                    "Each claimed pair unlocks a numbered PNG certificate (#XXXXX / 10,000) and transferable owner link.",
                   ],
                 ].map(([title, text]) => (
                   <li key={title} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-4">
