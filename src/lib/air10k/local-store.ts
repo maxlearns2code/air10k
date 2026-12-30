@@ -308,7 +308,10 @@ export function buyForSession(
   if (!pair || pair.sessionId !== sessionId) {
     return { ok: false, reason: "not_yours" };
   }
-  if (pair.status === "bought") {
+  const alreadyBoughtSku = store.pairs.some(
+    (p) => p.comboId === pair.comboId && p.status === "bought",
+  );
+  if (pair.status === "bought" || alreadyBoughtSku) {
     return { ok: false, reason: "already_claimed" };
   }
   if (pair.status !== "approved") {
