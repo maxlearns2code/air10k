@@ -33,10 +33,17 @@ function readSessionId(): string {
  * console and run `air10kResetRollSession()`, then reload. Editions rolled in the old
  * session stay in the archive but no longer appear under "My editions".
  */
-export function resetRollSession(): void {
+export function signOutDemoSession(): void {
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(OWNER_LINKS_KEY);
   localStorage.removeItem(DEMO_USER_KEY);
+  window.dispatchEvent(new Event("air10k:session"));
+  window.dispatchEvent(new Event("air10k:owner-keys"));
+  window.dispatchEvent(new Event("air10k:demo-user"));
+}
+
+export function resetRollSession(): void {
+  signOutDemoSession();
   resetLocalStore();
 }
 
@@ -50,8 +57,11 @@ declare global {
 export function useRollSession(): string | null {
   const [id, setId] = useState<string | null>(null);
   useEffect(() => {
-    setId(readSessionId());
+    const sync = () => setId(readSessionId());
+    sync();
     window.air10kResetRollSession = resetRollSession;
+    window.addEventListener("air10k:session", sync);
+    return () => window.removeEventListener("air10k:session", sync);
   }, []);
   return id;
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Check, Copy, Loader2 } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, ArrowUpRight, Check, Copy, Loader2, LogOut } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -14,7 +14,14 @@ import { getCategory, getFinish } from "@/lib/air10k/catalog";
 import { claimPaidEdition } from "@/lib/air10k/local-store";
 import { sessionQuery } from "@/lib/air10k/queries";
 import { formatEditionNumber } from "@/lib/air10k/rules";
-import { rememberOwnerKey, saveDemoUser, useDemoUser, useOwnerKeys, useRollSession } from "@/lib/roll-session";
+import {
+  rememberOwnerKey,
+  saveDemoUser,
+  signOutDemoSession,
+  useDemoUser,
+  useOwnerKeys,
+  useRollSession,
+} from "@/lib/roll-session";
 
 const TITLE = "My Account — Air10K";
 const DESCRIPTION =
@@ -34,6 +41,7 @@ export const Route = createFileRoute("/account")({
 });
 
 function AccountPage() {
+  const navigate = useNavigate();
   const sessionId = useRollSession();
   const queryClient = useQueryClient();
   const demoUser = useDemoUser();
@@ -107,6 +115,17 @@ function AccountPage() {
             <Link to="/app">
               Open Studio <ArrowRight />
             </Link>
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              signOutDemoSession();
+              void queryClient.invalidateQueries({ queryKey: ["air10k"] });
+              toast("Signed out of demo account.");
+              void navigate({ to: "/app" });
+            }}
+          >
+            <LogOut /> Log out
           </Button>
         </div>
       </div>
