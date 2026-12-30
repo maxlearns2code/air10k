@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as ArchiveRouteImport } from './routes/archive'
 import { Route as EditionNumberRouteImport } from './routes/edition.$number'
@@ -17,6 +18,11 @@ import { Route as EditionNumberRouteImport } from './routes/edition.$number'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppRoute = AppRouteImport.update({
@@ -37,12 +43,14 @@ const EditionNumberRoute = EditionNumberRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/app': typeof AppRoute
   '/archive': typeof ArchiveRoute
   '/edition/$number': typeof EditionNumberRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/app': typeof AppRoute
   '/archive': typeof ArchiveRoute
   '/edition/$number': typeof EditionNumberRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
   '/app': typeof AppRoute
   '/archive': typeof ArchiveRoute
   '/edition/$number': typeof EditionNumberRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/app' | '/archive' | '/edition/$number'
+  fullPaths: '/' | '/account' | '/app' | '/archive' | '/edition/$number'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/app' | '/archive' | '/edition/$number'
-  id: '__root__' | '/' | '/app' | '/archive' | '/edition/$number'
+  to: '/' | '/account' | '/app' | '/archive' | '/edition/$number'
+  id: '__root__' | '/' | '/account' | '/app' | '/archive' | '/edition/$number'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
   AppRoute: typeof AppRoute
   ArchiveRoute: typeof ArchiveRoute
   EditionNumberRoute: typeof EditionNumberRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
   AppRoute: AppRoute,
   ArchiveRoute: ArchiveRoute,
   EditionNumberRoute: EditionNumberRoute,
