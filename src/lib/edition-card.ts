@@ -113,7 +113,7 @@ export async function renderEditionCard(pair: PairDTO, svg: SVGSVGElement): Prom
   rule(920);
 
   // Name and story
-  mono(`${category.name} — Category ${category.index}`, 70, 962, 18, MUTED);
+  mono(`${category.name} · Category ${category.index}`, 70, 962, 18, MUTED);
   ctx.font = `700 76px ${DISPLAY}`;
   ctx.fillStyle = INK;
   ctx.fillText(pair.name.toUpperCase(), 70, 1040, W - 140);
@@ -144,7 +144,7 @@ export async function renderEditionCard(pair: PairDTO, svg: SVGSVGElement): Prom
       "Claimed",
       pair.claimedAt
         ? new Date(pair.claimedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
-        : "—",
+        : "-",
     ],
   ];
   facts.forEach(([key, value], i) => {

@@ -40,7 +40,7 @@ import {
 } from "@/lib/roll-session";
 import { cn } from "@/lib/utils";
 
-const TITLE = "The Studio — Air10K";
+const TITLE = "The Studio | Air10K";
 const DESCRIPTION =
   "Pick a silhouette and roll your edition. Unlimited rolls, one locked shoe each time, claim before the 10,000 cap hits zero.";
 
@@ -136,7 +136,7 @@ function Drop() {
     },
     onSuccess: (result) => {
       if (result.ok && result.pair.editionNumber !== null) {
-        toast(`Purchased ${formatEditionNumber(result.pair.editionNumber)} / 10,000 — ready to claim.`);
+        toast(`Purchased ${formatEditionNumber(result.pair.editionNumber)} / 10,000. Ready to claim.`);
         setBuyPair(null);
         setClaimPair(result.pair);
       } else if (!result.ok) {
@@ -144,7 +144,7 @@ function Drop() {
       }
       void queryClient.invalidateQueries({ queryKey: ["air10k"] });
     },
-    onError: () => toast("Payment simulation failed. Nothing was charged — try again."),
+    onError: () => toast("Payment simulation failed. Nothing was charged, try again."),
   });
 
   const claimMutation = useMutation({
@@ -157,7 +157,7 @@ function Drop() {
         rememberOwnerKey(result.pair.editionNumber, result.ownerKey);
         setClaimPair(null);
         setSelectedId(result.pair.id);
-        toast(`Claimed ${formatEditionNumber(result.pair.editionNumber)} — certificate & owner link unlocked.`);
+        toast(`Claimed ${formatEditionNumber(result.pair.editionNumber)}. Certificate & owner link unlocked.`);
       } else if (!result.ok) {
         toast(CLAIM_REFUSAL[result.reason] ?? "This edition could not be claimed.");
       }
@@ -215,7 +215,7 @@ function Drop() {
           aria-label="Edition preview"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-foreground px-4 py-2">
-            <span className="label">{getCategory(category).name} — locked silhouette</span>
+            <span className="label">{getCategory(category).name} · locked silhouette</span>
             {selected ? <StatusTag status={selected.status} /> : <span className="label text-muted-foreground">No edition yet</span>}
           </div>
           <div className="px-4 py-6 sm:px-10">
@@ -230,7 +230,7 @@ function Drop() {
             <div className="border-t border-foreground px-4 py-4">
               <p className="label text-muted-foreground" data-testid="sku">
                 SKU {selected.comboId}
-                {selected.editionNumber !== null && ` — ${formatEditionNumber(selected.editionNumber)} / 10,000`}
+                {selected.editionNumber !== null && ` · ${formatEditionNumber(selected.editionNumber)} / 10,000`}
               </p>
               <h2 className="display mt-2 text-4xl sm:text-5xl" data-testid="edition-name">
                 {selected.name}
@@ -264,7 +264,7 @@ function Drop() {
               }
             }
             if (claimedCount > 0) {
-              toast(`Claimed ${claimedCount} editions — certificates & owner links unlocked.`);
+              toast(`Claimed ${claimedCount} editions. Certificates & owner links unlocked.`);
               void queryClient.invalidateQueries({ queryKey: ["air10k"] });
             }
           }}
@@ -287,7 +287,7 @@ function Drop() {
                 {rollMutation.isPending ? "Rolling…" : "Generate Edition"}
               </Button>
               <p className="label text-muted-foreground" data-testid="rolled-count">
-                Unlimited rolls — {total} rolled
+                Unlimited rolls · {total} rolled
               </p>
             </div>
             <ol className="mt-4 grid grid-cols-3 gap-3 border-t border-hairline pt-3">
@@ -311,7 +311,7 @@ function Drop() {
           <section className="order-4 lg:order-none lg:col-start-2 lg:row-start-3" aria-label="Zone spec">
             <div className="mb-2 flex items-center justify-between">
               <h2 className="label">Zone Spec Readout</h2>
-              <span className="label text-muted-foreground">Rolled — not editable</span>
+              <span className="label text-muted-foreground">Rolled · not editable</span>
             </div>
             <ZoneSpecReadout edition={selected} />
           </section>
@@ -329,7 +329,7 @@ function Drop() {
         <div className="flex items-end justify-between gap-4 border-b border-foreground pb-3">
           <h2 className="display text-4xl">My editions</h2>
           <p className="label text-muted-foreground">
-            {total} rolled — newest first — pick two to compare
+            {total} rolled · newest first · pick two to compare
           </p>
         </div>
         {pairs.length === 0 ? (
@@ -439,7 +439,7 @@ function BuyDialog({
         {pair && (
           <>
             <DialogHeader>
-              <DialogTitle className="display text-3xl">Demo Checkout — {pair.name}</DialogTitle>
+              <DialogTitle className="display text-3xl">Demo Checkout · {pair.name}</DialogTitle>
               <DialogDescription>
                 SKU {pair.comboId} · Simulated payment only (no real charge). Updates the archive immediately.
               </DialogDescription>
@@ -529,7 +529,7 @@ function ClaimDialog({
           <>
             <DialogHeader>
               <DialogTitle className="display text-3xl">
-                Payment Confirmed — {formatEditionNumber(pair.editionNumber ?? 0)}
+                Payment Confirmed · {formatEditionNumber(pair.editionNumber ?? 0)}
               </DialogTitle>
               <DialogDescription>
                 {pair.name} ({pair.comboId}) · Bought by {pair.buyerName ?? "Demo Shopper"}
@@ -543,7 +543,7 @@ function ClaimDialog({
 
             <p className="text-sm text-muted-foreground">
               Claim this edition now to unlock your numbered Edition Certificate (PNG) and
-              transferable authenticity link—ready to pass on if you ever resell the pair.
+              transferable authenticity link, ready to pass on if you ever resell the pair.
             </p>
 
             <DialogFooter>
@@ -675,7 +675,7 @@ function ClaimPanel({
         (pair.status === "approved" ? (
           <Button size="lg" disabled={soldOut} onClick={onOpenBuy}>
             <CreditCard />
-            {soldOut ? "Drop closed — 0 / 10,000" : `Buy This Edition — ${PRICE_LABEL}`}
+            {soldOut ? "Drop closed · 0 / 10,000" : `Buy This Edition · ${PRICE_LABEL}`}
           </Button>
         ) : (
           <Button size="lg" variant="outline" disabled>

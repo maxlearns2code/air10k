@@ -12,11 +12,11 @@ export function StudioViews({ pair }: { pair: PairDTO }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-foreground px-4 py-3">
         <h2 className="label">Studio Views</h2>
-        <span className="label text-muted-foreground">4 / 4 views — locked edition</span>
+        <span className="label text-muted-foreground">4 / 4 views · locked edition</span>
       </div>
       <div className="p-4">
         <p className="spec mb-4 text-muted-foreground">
-          {getCategory(pair.category).name} — {getFinish(pair.finish).name}
+          {getCategory(pair.category).name} · {getFinish(pair.finish).name}
         </p>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {ANGLES.map((angle) => (

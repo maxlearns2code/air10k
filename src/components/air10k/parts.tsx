@@ -41,7 +41,7 @@ export function Countdown({ className }: { className?: string }) {
   useEffect(() => setReady(true), []);
   return (
     <span className={cn("tabular-nums", className)} data-testid="countdown">
-      {ready && data ? fmt(data.remaining) : "—"} / {fmt(EDITION_CAP)}
+      {ready && data ? fmt(data.remaining) : "-"} / {fmt(EDITION_CAP)}
     </span>
   );
 }

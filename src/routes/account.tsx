@@ -23,7 +23,7 @@ import {
   useRollSession,
 } from "@/lib/roll-session";
 
-const TITLE = "My Account — Air10K";
+const TITLE = "My Account | Air10K";
 const DESCRIPTION =
   "Your demo shopper account: view purchased Air10K pairs, claim certificates, and open transferable owner links.";
 
@@ -68,7 +68,7 @@ function AccountPage() {
     onSuccess: (result) => {
       if (result.ok && result.pair.editionNumber !== null) {
         rememberOwnerKey(result.pair.editionNumber, result.ownerKey);
-        toast(`Claimed ${formatEditionNumber(result.pair.editionNumber)} — certificate & owner link unlocked.`);
+        toast(`Claimed ${formatEditionNumber(result.pair.editionNumber)}. Certificate & owner link unlocked.`);
       } else {
         toast("This edition could not be claimed.");
       }
@@ -87,7 +87,7 @@ function AccountPage() {
       }
     }
     if (count > 0) {
-      toast(`Claimed ${count} editions — certificates & owner links unlocked.`);
+      toast(`Claimed ${count} editions. Certificates & owner links unlocked.`);
       void queryClient.invalidateQueries({ queryKey: ["air10k"] });
     }
   };

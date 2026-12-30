@@ -12,7 +12,7 @@ export function CompareView({ a, b }: { a: PairDTO; b: PairDTO }) {
       <div className="border-b border-foreground bg-foreground px-4 py-3 text-background">
         <p className="display text-2xl sm:text-3xl" data-testid="compare-count">
           {diff
-            ? `${diff.differingZones.length} of ${ZONE_COUNT} zones differ — same locked silhouette`
+            ? `${diff.differingZones.length} of ${ZONE_COUNT} zones differ · same locked silhouette`
             : "Two silhouettes, side by side"}
         </p>
         {diff && (

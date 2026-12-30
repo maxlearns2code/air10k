@@ -30,7 +30,7 @@ import { readExport, tagPair } from "@/lib/air10k/local-store";
 import { resetRollSession } from "@/lib/roll-session";
 import { cn } from "@/lib/utils";
 
-const TITLE = "The Collection — Air10K";
+const TITLE = "The Collection | Air10K";
 const DESCRIPTION =
   "Nike's full collection view: every rolled edition, filterable by silhouette and status, with approval tags and structured export.";
 
@@ -194,7 +194,7 @@ function Archive() {
           </dd>
         </div>
         <div className="border-b border-foreground p-4 sm:border-r sm:border-b-0">
-          <dt className="label text-muted-foreground">Per silhouette — {PALETTE.length} colours × 6 zones × 3 finishes</dt>
+          <dt className="label text-muted-foreground">Per silhouette · {PALETTE.length} colours × 6 zones × 3 finishes</dt>
           <dd className="display mt-2 text-4xl">{fmt(COMBOS_PER_SILHOUETTE)}</dd>
         </div>
         <div className="p-4">
@@ -291,7 +291,7 @@ function Archive() {
                   </TableCell>
                   <TableCell className="spec whitespace-nowrap">{getFinish(pair.finish).name}</TableCell>
                   <TableCell className="spec whitespace-nowrap">
-                    {pair.editionNumber !== null ? formatEditionNumber(pair.editionNumber) : "—"}
+                    {pair.editionNumber !== null ? formatEditionNumber(pair.editionNumber) : "-"}
                   </TableCell>
                   <TableCell>
                     <Tagger pair={pair} />
@@ -367,7 +367,7 @@ function Archive() {
             <>
               <DialogHeader className="text-left">
                 <DialogDescription className="label">
-                  {getCategory(open.category).name} — SKU {open.comboId}
+                  {getCategory(open.category).name} · SKU {open.comboId}
                 </DialogDescription>
                 <DialogTitle className="display text-4xl">{open.name}</DialogTitle>
               </DialogHeader>

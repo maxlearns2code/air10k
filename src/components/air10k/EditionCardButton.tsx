@@ -61,7 +61,7 @@ export function EditionCardButton({ pair, caption }: { pair: PairDTO; caption: s
         <Download /> Download Edition Card (PNG)
       </Button>
       <p className="label mt-2 text-muted-foreground">
-        {failed ? "The card could not be drawn. Reload to try again." : `${caption} — ${formatEditionNumber(number)}`}
+        {failed ? "The card could not be drawn. Reload to try again." : `${caption} · ${formatEditionNumber(number)}`}
       </p>
     </div>
   );

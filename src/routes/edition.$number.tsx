@@ -40,7 +40,7 @@ export const Route = createFileRoute("/edition/$number")({
   loader: ({ context, params, deps }) =>
     context.queryClient.ensureQueryData(ownerQuery(parseNumber(params.number), deps.key)),
   head: ({ params }) => {
-    const title = `Edition #${params.number.padStart(5, "0")} — Air10K owner page`;
+    const title = `Edition #${params.number.padStart(5, "0")} | Air10K owner page`;
     const description = "Private owner page for a claimed Air10K edition.";
     return {
       meta: [
@@ -134,7 +134,7 @@ function OwnerPage() {
           </div>
           <div className="border-t border-foreground p-4">
             <p className="label text-muted-foreground">
-              {getCategory(pair.category).name} — SKU {pair.comboId}
+              {getCategory(pair.category).name} · SKU {pair.comboId}
             </p>
             <h2 className="display mt-2 text-4xl">{pair.name}</h2>
             <p className="mt-2 text-sm">{pair.story}</p>
@@ -155,7 +155,7 @@ function OwnerPage() {
             <section className="border border-varsity p-4" aria-label="Handover">
               <h2 className="display text-3xl">Passed to Owner #{handover.ownerNumber}</h2>
               <p className="mt-2 text-sm">
-                Your link has stopped working. Send this new link to the next owner — it is shown only once.
+                Your link has stopped working. Send this new link to the next owner; it is shown only once.
               </p>
               <p className="spec mt-3 break-all border border-hairline bg-secondary p-2" data-testid="new-owner-link">
                 {handover.url}

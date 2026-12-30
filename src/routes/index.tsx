@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CATEGORIES, EDITION_CAP, PALETTE, type CategoryKey, type Zones } from "@/lib/air10k/catalog";
 import { COMBOS_PER_SILHOUETTE, COMBOS_TOTAL, compareEditions, type Edition } from "@/lib/air10k/rules";
 
-const TITLE = "Air10K — 10,000 Editions. One Locked Shape.";
+const TITLE = "Air10K | 10,000 Editions. One Locked Shape.";
 const DESCRIPTION =
   "Air10K presentation: five locked Nike Air silhouettes, a deterministic rules engine, a Roll → Buy → Claim customer drop, and the full 10,000-edition archive.";
 
@@ -49,7 +49,7 @@ function Landing() {
       <section className="flex min-h-[calc(100svh-3.5rem)] flex-col justify-center border-b border-foreground">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:py-12">
           <div className="flex min-w-0 flex-col justify-end lg:self-stretch">
-            <SectionLabel index="00">Air10K — Product Presentation</SectionLabel>
+            <SectionLabel index="00">Air10K · Product Presentation</SectionLabel>
             <h1 className="display mt-4 text-[clamp(2rem,5.2vw,4.5rem)]">
               <span className="block whitespace-nowrap">10,000 EDITIONS.</span>
               <span className="mt-1 block whitespace-nowrap text-varsity">ONE LOCKED SHAPE.</span>
@@ -92,7 +92,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* 01 — Design Principle */}
+      {/* 01 · Design Principle */}
       <section className="border-b border-foreground bg-foreground text-background">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
           <p className="label flex items-center gap-3 opacity-70">
@@ -128,13 +128,13 @@ function Landing() {
             <p className="mt-3 max-w-2xl text-sm opacity-85 sm:text-base">
               Each shoe uses a clean flat 2D vector silhouette instead of AI-generated imagery. That
               makes it effortless for an algorithm to generate thousands of sharp, colour-checked
-              editions instantly—with zero shape drift.
+              editions instantly, with zero shape drift.
             </p>
           </div>
         </div>
       </section>
 
-      {/* 02 — The 3-Part Architecture */}
+      {/* 02 · The 3-Part Architecture */}
       <section className="border-b border-foreground">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
           <SectionLabel index="02">System architecture</SectionLabel>
@@ -192,7 +192,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* 03 — Two-Sided Value */}
+      {/* 03 · Two-Sided Value */}
       <section className="border-b border-foreground">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
           <SectionLabel index="03">Two-sided system</SectionLabel>
@@ -200,7 +200,7 @@ function Landing() {
             <h2 className="display text-5xl sm:text-6xl">Control for Nike. Discovery for the buyer.</h2>
             <p className="min-w-0 text-base leading-relaxed text-muted-foreground sm:text-lg">
               Every rolled edition is checked by deterministic rules for contrast, uniqueness, SKU, name,
-              and story—giving Nike full collection oversight while customers enjoy an instant drop.
+              and story. That gives Nike full collection oversight while customers enjoy an instant drop.
             </p>
           </div>
 
@@ -277,7 +277,7 @@ function Landing() {
               <p className="display mt-2 text-3xl sm:text-4xl">Proof for Nike. A certificate for the owner.</p>
               <p className="mt-4 max-w-xl text-sm sm:text-base">
                 Once a customer buys and claims an edition, the numbered PNG certificate and
-                transferable owner link are issued together—proving authenticity at purchase and
+                transferable owner link are issued together, proving authenticity at purchase and
                 passing ownership cleanly to the next buyer if the pair is ever resold.
               </p>
             </div>
@@ -285,7 +285,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* 04 — Categories */}
+      {/* 04 · Categories */}
       <section className="border-b border-foreground">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
           <SectionLabel index="04">Five possibilities, one final choice</SectionLabel>
@@ -293,7 +293,7 @@ function Landing() {
             <h2 className="display text-5xl sm:text-6xl">Five Air icons to test. One to launch.</h2>
             <p className="min-w-0 text-base leading-relaxed text-muted-foreground sm:text-lg">
               The 10,000 concept starts with one shoe in 10,000 versions. Air10K includes five iconic
-              models so Nike can compare how the 6-zone engine behaves on each silhouette—and choose
+              models so Nike can compare how the 6-zone engine behaves on each silhouette and choose
               the single shoe to lock for the drop.
             </p>
           </div>
@@ -400,7 +400,7 @@ function Landing() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {modelCount === 1
                     ? "100% dedicated to the chosen silhouette"
-                    : `Shared across ${modelCount} models — split dynamically by customer demand`}
+                    : `Shared across ${modelCount} models, split dynamically by customer demand`}
                 </p>
               </div>
             </dl>
@@ -408,7 +408,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* 05 — Preview */}
+      {/* 05 · Preview */}
       <section>
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
           <SectionLabel index="05">Rules engine proof</SectionLabel>
@@ -418,7 +418,7 @@ function Landing() {
           <div className="mt-8 grid border border-foreground md:grid-cols-2">
             {[PREVIEW_A, PREVIEW_B].map((edition, i) => (
               <div key={i} className={i === 0 ? "border-b border-foreground p-4 sm:p-6 md:border-r md:border-b-0" : "p-4 sm:p-6"}>
-                <p className="label text-muted-foreground">Air Jordan 1 — Edition {i === 0 ? "A" : "B"}</p>
+                <p className="label text-muted-foreground">Air Jordan 1 · Edition {i === 0 ? "A" : "B"}</p>
                 <Silhouette category="aj1" zones={edition.zones} className="w-full" />
                 <ZoneSpecReadout
                   edition={edition}
