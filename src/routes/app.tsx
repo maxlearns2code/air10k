@@ -40,7 +40,7 @@ import {
 } from "@/lib/roll-session";
 import { cn } from "@/lib/utils";
 
-const TITLE = "The Drop — Air10K";
+const TITLE = "The Studio — Air10K";
 const DESCRIPTION =
   "Pick a silhouette and roll your edition. Unlimited rolls, one locked shoe each time, claim before the 10,000 cap hits zero.";
 
@@ -176,8 +176,8 @@ function Drop() {
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <SectionLabel index="Customer side">Drop · Buy · Claim</SectionLabel>
-          <h1 className="display mt-4 text-6xl sm:text-7xl">The Drop</h1>
+          <SectionLabel index="Customer side">Roll · Buy · Claim</SectionLabel>
+          <h1 className="display mt-4 text-6xl sm:text-7xl">The Studio</h1>
           <p className="label mt-2 text-muted-foreground">
             Signed in as demo shopper: <span className="text-foreground">{demoUser.name}</span> ({demoUser.email})
           </p>
@@ -539,7 +539,8 @@ function ClaimDialog({
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Claim this edition now to unlock your downloadable Edition Certificate (PNG) and private owner link.
+              Claim this edition now to unlock your numbered Edition Certificate (PNG) and
+              transferable authenticity link—ready to pass on if you ever resell the pair.
             </p>
 
             <DialogFooter>

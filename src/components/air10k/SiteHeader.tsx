@@ -18,14 +18,14 @@ export function SiteHeader() {
             className="label border-b border-transparent py-1 hover:border-foreground"
             activeProps={{ className: "border-foreground!" }}
           >
-            Drop
+            Studio
           </Link>
           <Link
             to="/archive"
             className="label border-b border-transparent py-1 text-muted-foreground hover:border-foreground hover:text-foreground"
             activeProps={{ className: "border-foreground! text-foreground!" }}
           >
-            Archive
+            Collection
           </Link>
         </nav>
       </div>

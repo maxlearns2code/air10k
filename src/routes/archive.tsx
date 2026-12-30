@@ -30,7 +30,7 @@ import { readExport, tagPair } from "@/lib/air10k/local-store";
 import { resetRollSession } from "@/lib/roll-session";
 import { cn } from "@/lib/utils";
 
-const TITLE = "The Archive — Air10K";
+const TITLE = "The Collection — Air10K";
 const DESCRIPTION =
   "Nike's full collection view: every rolled edition, filterable by silhouette and status, with approval tags and structured export.";
 
@@ -153,8 +153,8 @@ function Archive() {
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <SectionLabel index="Nike side">Collection &amp; Data</SectionLabel>
-          <h1 className="display mt-4 text-6xl sm:text-7xl">The Archive</h1>
+          <SectionLabel index="Nike side">Archive &amp; Export</SectionLabel>
+          <h1 className="display mt-4 text-6xl sm:text-7xl">The Collection</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button

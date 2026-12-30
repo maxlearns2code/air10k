@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { useState } from "react";
 
 import { Countdown, SectionLabel, ZoneSpecReadout } from "@/components/air10k/parts";
 import { Silhouette } from "@/components/silhouettes";
@@ -7,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { CATEGORIES, EDITION_CAP, PALETTE, type CategoryKey, type Zones } from "@/lib/air10k/catalog";
 import { COMBOS_PER_SILHOUETTE, COMBOS_TOTAL, compareEditions, type Edition } from "@/lib/air10k/rules";
 
-const TITLE = "Air10K — 10,000 shoes. Iconic categories. One locked silhouette.";
+const TITLE = "Air10K — 10,000 Editions. One Locked Shape.";
 const DESCRIPTION =
-  "A two-sided drop system: five iconic Air silhouettes, 10,000 rule-rolled editions, each named, approved and claimed once.";
+  "Air10K presentation: five locked Nike Air silhouettes, a deterministic rules engine, a Roll → Buy → Claim customer drop, and the full 10,000-edition archive.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,25 +41,33 @@ const PREVIEW_B: Edition = { category: "aj1", zones: [2, 1, 5, 7, 4, 5], finish:
 
 function Landing() {
   const previewDiff = compareEditions(PREVIEW_A, PREVIEW_B);
+  const [modelCount, setModelCount] = useState(1);
+  const activeCombos = modelCount * COMBOS_PER_SILHOUETTE;
   return (
     <main>
       {/* Hero */}
       <section className="flex min-h-[calc(100svh-3.5rem)] flex-col justify-center border-b border-foreground">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:py-12">
           <div className="flex min-w-0 flex-col justify-end lg:self-stretch">
-            <SectionLabel index="00">Edition engine — V1</SectionLabel>
+            <SectionLabel index="00">Air10K — Product Presentation</SectionLabel>
             <h1 className="display mt-4 text-[clamp(2rem,5.2vw,4.5rem)]">
               <span className="block whitespace-nowrap">10,000 EDITIONS.</span>
               <span className="mt-1 block whitespace-nowrap text-varsity">ONE LOCKED SHAPE.</span>
             </h1>
             <p className="mt-4 max-w-xl text-base sm:text-lg">
-              Pick your silhouette, roll as many editions as you like, and claim the one you love before
-              the 10,000 cap hits zero.
+              Nike is planning &ldquo;The 10,000&rdquo;: one shoe in 10,000 unique versions. Air10K
+              showcases five Air silhouettes so Nike can pick the icon to lock, and customers can{" "}
+              <span className="whitespace-nowrap font-medium text-foreground">Roll → Buy → Claim.</span>
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Button asChild size="lg" variant="varsity">
                 <Link to="/app">
-                  Launch the drop <ArrowRight />
+                  Open Studio <ArrowRight />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link to="/archive">
+                  View Collection <ArrowUpRight className="size-4" />
                 </Link>
               </Button>
             </div>
@@ -83,51 +92,132 @@ function Landing() {
         </div>
       </section>
 
-      {/* Concept */}
-      <section className="border-b border-foreground">
+      {/* 01 — Design Principle */}
+      <section className="border-b border-foreground bg-foreground text-background">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-          <SectionLabel index="01">The concept</SectionLabel>
-          <div className="mt-6 grid gap-8 lg:grid-cols-2">
-            <h2 className="display text-5xl sm:text-6xl">Five icons. Five layer systems. One pool.</h2>
-            <div className="min-w-0 text-base leading-relaxed sm:text-lg">
-              <p>
-                <span className="block">Five iconic shoes, each with its own six-zone system.</span>
-                <span className="block">Nike picks the Air model. 10,000+ editions. Same locked shape.</span>
+          <p className="label flex items-center gap-3 opacity-70">
+            <span className="text-varsity">01</span>
+            <span className="h-px w-8 bg-background" />
+            Why rules over raw AI
+          </p>
+          <p className="mt-4 max-w-2xl text-base opacity-85 sm:text-lg">
+            Creating 10,000 distinct editions of an iconic shoe requires variety without losing the
+            silhouette. Two common shortcuts fail at that scale:
+          </p>
+          <div className="mt-8 grid gap-px bg-background/25 md:grid-cols-2">
+            <div className="bg-foreground py-6 md:pr-10">
+              <h2 className="display text-4xl sm:text-5xl">Small trait lists make lookalikes.</h2>
+              <p className="mt-4 max-w-md text-sm opacity-80 sm:text-base">
+                Stretch a short list of traits over 10,000 pairs and the same shoe keeps coming back with
+                only one detail changed.
+              </p>
+            </div>
+            <div className="bg-foreground py-6 md:pl-10">
+              <h2 className="display text-4xl sm:text-5xl">Raw AI drifts the Nike DNA.</h2>
+              <p className="mt-4 max-w-md text-sm opacity-80 sm:text-base">
+                Ask an image model for 10,000 variations and it redraws the shoe. The collar moves, the
+                sole thickens, and the icon stops being the icon.
               </p>
             </div>
           </div>
-          <ul className="mt-6 grid gap-3 md:grid-cols-[1fr_1.5fr_1fr]" aria-label="Edition engine stats">
-            <li className="min-w-0 border border-foreground px-4 py-3">
-              <p className="label leading-relaxed">5 independent 6-zone silhouettes</p>
-            </li>
-            <li className="min-w-0 border border-foreground px-4 py-3">
-              <p className="label leading-relaxed">{PALETTE.length} colours × 3 finishes</p>
-              <p className="mt-1 text-sm">{fmt(COMBOS_PER_SILHOUETTE)} combos each / {fmt(COMBOS_TOTAL)} total</p>
-            </li>
-            <li className="min-w-0 border border-foreground px-4 py-3">
-              <p className="label leading-relaxed">1 global {fmt(EDITION_CAP)} claim cap</p>
-            </li>
-          </ul>
+          <div className="mt-4 border-t border-background/25 pt-8">
+            <p className="label text-varsity">The design choice</p>
+            <h3 className="display mt-2 text-3xl sm:text-4xl">
+              Flat vector design built for algorithmic generation.
+            </h3>
+            <p className="mt-3 max-w-2xl text-sm opacity-85 sm:text-base">
+              Each shoe uses a clean flat 2D vector silhouette instead of AI-generated imagery. That
+              makes it effortless for an algorithm to generate thousands of sharp, colour-checked
+              editions instantly—with zero shape drift.
+            </p>
+          </div>
+        </div>
+      </section>
 
-          {/* Two-sided system */}
-          <div className="mt-12 grid border border-foreground lg:grid-cols-2">
+      {/* 02 — The 3-Part Architecture */}
+      <section className="border-b border-foreground">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+          <SectionLabel index="02">System architecture</SectionLabel>
+          <div className="mt-6 grid gap-8 lg:grid-cols-2">
+            <h2 className="display text-5xl sm:text-6xl">
+              Three experiences. One connected collection.
+            </h2>
+            <p className="min-w-0 text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Air10K is organized into three dedicated pages: this concept overview, the interactive
+              customer drop, and the full 10,000-edition collection archive.
+            </p>
+          </div>
+          <ol className="mt-8 grid border border-foreground md:grid-cols-3">
+            <li className="flex min-w-0 flex-col justify-between border-b border-foreground p-5 sm:p-8 md:border-r md:border-b-0">
+              <div>
+                <p className="label text-muted-foreground">01 · /</p>
+                <p className="display mt-4 text-5xl text-varsity">The Vision</p>
+                <h3 className="display mt-2 text-2xl">Silhouettes &amp; Rules</h3>
+                <p className="mt-3 text-sm leading-relaxed">
+                  Introduces the locked 6-zone architecture, the 10-colour rules engine, and the global{" "}
+                  {fmt(EDITION_CAP)}-edition cap.
+                </p>
+              </div>
+              <span className="label mt-6 text-muted-foreground">Current view</span>
+            </li>
+            <li className="flex min-w-0 flex-col justify-between border-b border-foreground p-5 sm:p-8 md:border-r md:border-b-0">
+              <div>
+                <p className="label text-muted-foreground">02 · /app</p>
+                <p className="display mt-4 text-5xl">The Studio</p>
+                <h3 className="display mt-2 text-2xl">Generate · Buy · Claim</h3>
+                <p className="mt-3 text-sm leading-relaxed">
+                  Built for future customers: choose a silhouette, generate unique editions, compare
+                  specs and four Studio Views, buy your favourite pair, and claim its certificate.
+                </p>
+              </div>
+              <Link to="/app" className="label mt-6 inline-flex items-center gap-1 border-b border-foreground pb-1 self-start">
+                Open Studio <ArrowUpRight className="size-3" />
+              </Link>
+            </li>
+            <li className="flex min-w-0 flex-col justify-between p-5 sm:p-8">
+              <div>
+                <p className="label text-muted-foreground">03 · /archive</p>
+                <p className="display mt-4 text-5xl">The Collection</p>
+                <h3 className="display mt-2 text-2xl">Full Archive &amp; Export</h3>
+                <p className="mt-3 text-sm leading-relaxed">
+                  Displays the entire collection in one place: filter by silhouette or status, review and
+                  flag editions, inspect buyer records, and export production-ready JSON.
+                </p>
+              </div>
+              <Link to="/archive" className="label mt-6 inline-flex items-center gap-1 border-b border-foreground pb-1 self-start">
+                View Collection <ArrowUpRight className="size-3" />
+              </Link>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      {/* 03 — Two-Sided Value */}
+      <section className="border-b border-foreground">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+          <SectionLabel index="03">Two-sided system</SectionLabel>
+          <div className="mt-6 grid gap-8 lg:grid-cols-2">
+            <h2 className="display text-5xl sm:text-6xl">Control for Nike. Discovery for the buyer.</h2>
+            <p className="min-w-0 text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Every rolled edition is checked by deterministic rules for contrast, uniqueness, SKU, name,
+              and story—giving Nike full collection oversight while customers enjoy an instant drop.
+            </p>
+          </div>
+
+          <div className="mt-10 grid border border-foreground lg:grid-cols-2">
             <article className="border-b border-foreground p-5 sm:p-8 lg:border-r lg:border-b-0">
               <p className="label text-varsity">Nike side</p>
-              <h3 className="display mt-2 text-4xl">Rules &amp; Cap</h3>
+              <h3 className="display mt-2 text-4xl">Brand &amp; Collection Control</h3>
               <ul className="mt-6 divide-y divide-hairline border-y border-hairline">
                 {[
-                  ["Locked silhouettes", "Five shapes that never drift."],
-                  ["6-zone rules engine", "Colourway, name and story from rules alone, with contrast and duplicate checks on every roll."],
-                  ["Approval tags", "Draft / Flagged / Approved / Bought."],
-                  ["Atomic cap", `Exactly ${fmt(EDITION_CAP)} pairs. Never one more.`],
-                  ["Structured export", "Production-ready JSON for approved and claimed pairs."],
+                  ["Locked silhouettes", "Five iconic shapes that never drift."],
+                  ["6-zone rules engine", "Colourway, contrast check, duplicate guard, SKU, name, and story generated by rules alone."],
+                  ["Archive curation", "Review every rolled pair in The Collection (/archive) and flag any edition before purchase."],
+                  ["10,000 hard cap", `Exactly ${fmt(EDITION_CAP)} numbered editions across all five silhouettes.`],
+                  ["Structured JSON export", "Export approved and bought editions with full zone specs and factory readiness notes."],
                   [
-                    "Archival spec & proof record",
-                    "A numbered PNG card (#XXXXX / 10,000), generated straight from the locked silhouette, deterministic SKU, 6-zone colourway, finish and story.",
-                  ],
-                  [
-                    "Server-Verified Ownership",
-                    "Each claimed pair carries one (#XXXXX / 10,000), preserving provenance and resale tracking without accounts.",
+                    "Archival edition record",
+                    "Every bought pair gets a numbered PNG certificate (#XXXXX / 10,000) and buyer record.",
                   ],
                 ].map(([title, text]) => (
                   <li key={title} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-4">
@@ -137,26 +227,22 @@ function Landing() {
                 ))}
               </ul>
               <Link to="/archive" className="label mt-6 inline-flex items-center gap-1 border-b border-foreground pb-1">
-                Open the archive <ArrowUpRight className="size-3" />
+                View Collection <ArrowUpRight className="size-3" />
               </Link>
             </article>
             <article className="p-5 sm:p-8">
               <p className="label text-varsity">Customer side</p>
-              <h3 className="display mt-2 text-4xl">Drop &amp; Claim</h3>
+              <h3 className="display mt-2 text-4xl">Generate · Buy · Claim</h3>
               <ul className="mt-6 divide-y divide-hairline border-y border-hairline">
                 {[
-                  ["Category selection", "Pick the silhouette. Nothing else is up to you."],
-                  ["Unlimited rolls, one claim at a time", "Roll as often as you like. Each roll is a finished edition."],
-                  ["Studio Views", "A product-page gallery, made only when you ask for it."],
-                  ["Side-by-side compare", "See exactly which zones differ on the same shoe."],
-                  ["Confirmation", "One pair per confirmation, once approved."],
+                  ["1. Pick & roll", "Choose a silhouette and roll unlimited unique editions until one clicks."],
+                  ["2. Instant Studio Views", "Inspect four deterministic SVG angles (lateral, medial, top, heel) immediately."],
+                  ["3. Side-by-side compare", "Compare any two rolled editions zone by zone before deciding."],
+                  ["4. Buy in checkout", "Select size, complete demo checkout, and reserve your edition number."],
+                  ["5. Claim in modal", "Confirm your claim right after payment (or batch-claim multiple bought pairs)."],
                   [
-                    "Edition certificate",
-                    "The same numbered PNG card, as a collectible, unlocked only after a pair is confirmed as Bought / Claimed.",
-                  ],
-                  [
-                    "Private Owner Link",
-                    "Claiming unlocks /edition/XXXXX?key=... locked to the buyer. One-click Transfer Ownership rotates the key, revokes the old link and passes the pair to Owner #2.",
+                    "6. Certificate & resale transfer",
+                    "Download the numbered PNG certificate and unlock a transferable /edition/XXXXX?key=... authenticity link to pass on if you resell the pair.",
                   ],
                 ].map(([title, text]) => (
                   <li key={title} className="grid min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-4">
@@ -166,7 +252,7 @@ function Landing() {
                 ))}
               </ul>
               <Link to="/app" className="label mt-6 inline-flex items-center gap-1 border-b border-foreground pb-1">
-                Enter the drop <ArrowUpRight className="size-3" />
+                Open Studio <ArrowUpRight className="size-3" />
               </Link>
             </article>
           </div>
@@ -190,115 +276,142 @@ function Landing() {
               <p className="label text-muted-foreground">One card, two readings</p>
               <p className="display mt-2 text-3xl sm:text-4xl">Proof for Nike. A certificate for the owner.</p>
               <p className="mt-4 max-w-xl text-sm sm:text-base">
-                The numbered card and the private owner link are issued together at the moment of claim.
-                The card records what was made; the link records who holds it now.
+                Once a customer buys and claims an edition, the numbered PNG certificate and
+                transferable owner link are issued together—proving authenticity at purchase and
+                passing ownership cleanly to the next buyer if the pair is ever resold.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Categories */}
+      {/* 04 — Categories */}
       <section className="border-b border-foreground">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-          <SectionLabel index="02">Categories</SectionLabel>
-          <h2 className="display mt-6 text-5xl sm:text-6xl">Pick a silhouette</h2>
+          <SectionLabel index="04">Five possibilities, one final choice</SectionLabel>
+          <div className="mt-6 grid gap-8 lg:grid-cols-2">
+            <h2 className="display text-5xl sm:text-6xl">Five Air icons to test. One to launch.</h2>
+            <p className="min-w-0 text-base leading-relaxed text-muted-foreground sm:text-lg">
+              The 10,000 concept starts with one shoe in 10,000 versions. Air10K includes five iconic
+              models so Nike can compare how the 6-zone engine behaves on each silhouette—and choose
+              the single shoe to lock for the drop.
+            </p>
+          </div>
           <div className="mt-8 grid grid-cols-1 gap-px border border-foreground bg-foreground sm:grid-cols-2 lg:grid-cols-5">
-            {CATEGORIES.map((category) => (
-              <Link
-                key={category.key}
-                to="/app"
-                search={{ category: category.key }}
-                className="group flex min-w-0 flex-col bg-background p-4 transition-colors hover:bg-secondary"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label min-w-0 leading-relaxed">Category {category.index}</span>
-                  <span className="label flex shrink-0 items-center gap-1.5 text-varsity">
-                    <span className="size-1.5 bg-varsity" /> Live
+            {CATEGORIES.map((category, idx) => {
+              const included = idx < modelCount;
+              return (
+                <Link
+                  key={category.key}
+                  to="/app"
+                  search={{ category: category.key }}
+                  className={`group flex min-w-0 flex-col bg-background p-4 transition-colors hover:bg-secondary ${
+                    included ? "border-t-2 border-t-varsity" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="label min-w-0 leading-relaxed">Category {category.index}</span>
+                    <span
+                      className={`label flex shrink-0 items-center gap-1.5 ${
+                        included ? "text-varsity" : "text-muted-foreground"
+                      }`}
+                    >
+                      <span className={`size-1.5 ${included ? "bg-varsity" : "border border-muted-foreground"}`} />
+                      {included ? "In scope" : "Optional"}
+                    </span>
+                  </div>
+                  <Silhouette category={category.key} zones={SAMPLE[category.key]} className="my-4 w-full" />
+                  <h3 className="display min-h-[2em] text-3xl leading-none">{category.name}</h3>
+                  <p className="mt-2 flex-1 text-xs text-muted-foreground">{category.tells}</p>
+                  <span className="label mt-4 inline-flex items-center gap-1 border-t border-hairline pt-3">
+                    Open in Studio <ArrowRight className="size-3 transition-transform group-hover:translate-x-1" />
                   </span>
-                </div>
-                <Silhouette category={category.key} zones={SAMPLE[category.key]} className="my-4 w-full" />
-                <h3 className="display min-h-[2em] text-3xl leading-none">{category.name}</h3>
-                <p className="mt-2 flex-1 text-xs text-muted-foreground">{category.tells}</p>
-                <span className="label mt-4 inline-flex items-center gap-1 border-t border-hairline pt-3">
-                  Roll this shoe <ArrowRight className="size-3 transition-transform group-hover:translate-x-1" />
-                </span>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
-          <dl className="mt-6 grid border border-foreground sm:grid-cols-2">
-            <div className="min-w-0 border-b border-foreground p-4 sm:border-r sm:border-b-0">
-              <dt className="label text-muted-foreground">Per silhouette — {PALETTE.length} colours × 6 zones × 3 finishes</dt>
-              <dd className="display mt-2 text-4xl sm:text-5xl">{fmt(COMBOS_PER_SILHOUETTE)}</dd>
-            </div>
-            <div className="min-w-0 p-4">
-              <dt className="label text-muted-foreground">Across all 5 categories</dt>
-              <dd className="display mt-2 text-4xl sm:text-5xl">{fmt(COMBOS_TOTAL)}</dd>
-            </div>
-          </dl>
-        </div>
-      </section>
 
-      {/* Problem */}
-      <section className="border-b border-foreground bg-foreground text-background">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-          <p className="label flex items-center gap-3 opacity-70">
-            <span className="text-varsity">03</span>
-            <span className="h-px w-8 bg-background" />
-            The problem
-          </p>
-          <div className="mt-8 grid gap-px bg-background/25 md:grid-cols-2">
-            <div className="bg-foreground py-6 md:pr-10">
-              <h2 className="display text-4xl sm:text-5xl">Small trait lists make lookalikes.</h2>
-              <p className="mt-4 max-w-md text-sm opacity-80 sm:text-base">
-                Stretch a short list of traits over 10,000 pairs and the same shoe keeps coming back with
-                one detail changed.
-              </p>
+          <div className="mt-6 border border-foreground p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="label text-varsity">Collection Scope Simulator</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Slide from 1 model (Nike&apos;s single-shoe launch) up to 5 models for
+                  multi-silhouette or future collections.
+                </p>
+              </div>
+              <div className="flex items-center gap-1" role="group" aria-label="Select number of Air models">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setModelCount(n)}
+                    className={`label border px-3 py-1.5 transition-colors ${
+                      modelCount === n
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-hairline text-muted-foreground hover:border-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="bg-foreground py-6 md:pl-10">
-              <h2 className="display text-4xl sm:text-5xl">Raw AI drifts the shape.</h2>
-              <p className="mt-4 max-w-md text-sm opacity-80 sm:text-base">
-                Ask an image model for variety and it redraws the shoe. The collar moves, the sole
-                thickens, and the icon stops being the icon.
-              </p>
+
+            <div className="mt-4">
+              <input
+                type="range"
+                min={1}
+                max={5}
+                step={1}
+                value={modelCount}
+                onChange={(e) => setModelCount(Number(e.target.value))}
+                aria-label="Number of Air models"
+                className="w-full cursor-pointer accent-varsity"
+              />
             </div>
+
+            <dl className="mt-5 grid border border-foreground sm:grid-cols-3">
+              <div className="min-w-0 border-b border-foreground p-4 sm:border-r sm:border-b-0">
+                <dt className="label text-muted-foreground">Selected Air models</dt>
+                <dd className="display mt-2 text-3xl sm:text-4xl">
+                  {modelCount} {modelCount === 1 ? "Model" : "Models"}
+                </dd>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {modelCount === 1
+                    ? "Single locked icon for The 10,000"
+                    : "Combined multi-model drop"}
+                </p>
+              </div>
+              <div className="min-w-0 border-b border-foreground p-4 sm:border-r sm:border-b-0">
+                <dt className="label text-muted-foreground">
+                  Valid combinations ({PALETTE.length} colours × 6 zones × 3 finishes)
+                </dt>
+                <dd className="display mt-2 text-3xl sm:text-4xl">{fmt(activeCombos)}</dd>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {fmt(COMBOS_PER_SILHOUETTE)} per silhouette · {fmt(COMBOS_TOTAL)} max across 5
+                </p>
+              </div>
+              <div className="min-w-0 p-4">
+                <dt className="label text-muted-foreground">Global drop cap</dt>
+                <dd className="display mt-2 text-3xl sm:text-4xl">
+                  {fmt(EDITION_CAP)} <span className="text-xl text-muted-foreground">total</span>
+                </dd>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {modelCount === 1
+                    ? "100% dedicated to the chosen silhouette"
+                    : `Shared across ${modelCount} models — split dynamically by customer demand`}
+                </p>
+              </div>
+            </dl>
           </div>
         </div>
       </section>
 
-      {/* System */}
-      <section className="border-b border-foreground">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-          <SectionLabel index="04">The system</SectionLabel>
-          <ol className="mt-8 grid border border-foreground md:grid-cols-3">
-            {[
-              ["80%", "Rules", "Locked shape, six zones, a fixed palette. Every roll is checked for contrast and duplicates, then given its SKU, name and story. Instant."],
-              ["20%", "AI", "Studio Views only: an optional product-page gallery, made when you ask for it. Never the shoe itself."],
-              ["Gate", "Human", "Nike reviews each edition in the archive. Only approved pairs can be claimed."],
-            ].map(([figure, title, text], i) => (
-              <li
-                key={title}
-                className={
-                  i < 2 ? "min-w-0 border-b border-foreground p-5 sm:p-8 md:border-r md:border-b-0" : "min-w-0 p-5 sm:p-8"
-                }
-              >
-                <p className="label text-muted-foreground">Step {String(i + 1).padStart(2, "0")}</p>
-                <p className={`display mt-4 text-7xl ${i === 0 ? "text-varsity" : ""}`}>{figure}</p>
-                <h3 className="display mt-2 text-3xl">{title}</h3>
-                <p className="mt-3 text-sm leading-relaxed">{text}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="label mt-4 text-muted-foreground">
-            Unlimited rolls. 10,000 claims. Roll, compare, claim before the countdown hits zero.
-          </p>
-        </div>
-      </section>
-
-      {/* Preview */}
+      {/* 05 — Preview */}
       <section>
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-          <SectionLabel index="05">Preview</SectionLabel>
+          <SectionLabel index="05">Rules engine proof</SectionLabel>
           <h2 className="display mt-6 text-5xl sm:text-6xl">
             {previewDiff?.differingZones.length ?? 0} of 6 zones differ. Same locked silhouette.
           </h2>
@@ -318,11 +431,11 @@ function Landing() {
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <Button asChild size="lg" variant="varsity">
               <Link to="/app">
-                Launch the drop <ArrowRight />
+                Open Studio <ArrowRight />
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link to="/archive">View the archive</Link>
+              <Link to="/archive">View Collection</Link>
             </Button>
           </div>
         </div>
